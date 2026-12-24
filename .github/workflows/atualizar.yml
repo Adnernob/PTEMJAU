@@ -1,0 +1,61 @@
+name: Atualizar o site
+
+on:
+  schedule:
+    - cron: "17 8 * * *"   # todo dia às 05:17 de Brasília
+    - cron: "43 17 * * *"  # reforço às 14:43, caso o GitHub pule a rodada da madrugada
+  workflow_dispatch:        # permite rodar na mão pelo botão "Run workflow"
+    inputs:
+      aceitar_queda:
+        description: "A Câmara apagou dados de verdade? Marque para publicar mesmo com números menores"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ["robo/**", "cidade.json", "planilhas/**", "site/index.html", ".github/workflows/atualizar.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330   # a coleta espera o intervalo que a Câmara pede entre leituras
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy2.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pillow openpyxl
+      - name: Coletar dados da Câmara e montar o site
+        run: python robo/atualizar.py
+        env:
+          ACEITAR_QUEDA: ${{ inputs.aceitar_queda }}
+      - name: Guardar os dados novos no repositório
+        run: |
+          git config user.name "robo-radar"
+          git config user.email "robo-radar@users.noreply.github.com"
+          git add site
+          git diff --cached --quiet || git commit -m "Dados atualizados em $(TZ=America/Sao_Paulo date +%d/%m/%Y)"
+          git pull --rebase origin main && git push
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
+        continue-on-error: true   # às vezes o GitHub demora a enxergar o pacote; a tentativa abaixo resolve
+      - if: steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v5
