@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar da Câmara</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plano: papel branco, tinta quase preta e cinco cores com função fixa, uma por tipo de proposta.
+     A cor nunca é enfeite: azul = pedido no bairro, laranja = cobrança, rosa = homenagem, verde = lei, cinza = outros.
+     Cartões arredondados com sombra leve; cada proposta vira um cartão com ícone do assunto. Sempre claro. */
+  --paper:#ffffff; --ink:#0f1720; --mute:#5b6875; --hair:#e6eaee; --soft:#f5f7f9;
+  --b:#1d5fe0; --b-t:#eaf1ff; --c:#d9580b; --c-t:#fff1e6; --h:#cf2573; --h-t:#ffeaf3; --l:#0a8a5f; --l-t:#e4f7ef; --o:#5b6875; --o-t:#eef1f4;
+  --red:#ff3131; --ok:#0a8a5f; --warn:#c98a12; --bad:#d23a2e;
+  --shadow:0 1px 2px rgba(15,23,32,.05),0 8px 24px -12px rgba(15,23,32,.14);
+  --display:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+a{color:var(--b);text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2.5px solid var(--b);outline-offset:2px;border-radius:8px}
+svg{display:block}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+.num{font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}
+.k-b{--k:var(--b);--kt:var(--b-t)}.k-c{--k:var(--c);--kt:var(--c-t)}.k-h{--k:var(--h);--kt:var(--h-t)}.k-l{--k:var(--l);--kt:var(--l-t)}.k-o{--k:var(--o);--kt:var(--o-t)}
+
+/* topo */
+.top{padding:26px 0 6px}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);background:var(--soft);border-radius:999px;padding:5px 12px}
+.tag i{width:7px;height:7px;border-radius:50%;background:var(--l)}
+h1{margin:18px 0 14px}
+h1 img{width:min(100%,420px);height:auto}
+h1 .wm{display:inline-block;font-family:var(--display);font-weight:800;font-size:clamp(52px,14vw,104px);line-height:.88;letter-spacing:-.045em;text-transform:uppercase}
+h1 .wm em{font-style:normal;color:var(--red)}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);background:var(--soft);border-radius:999px;padding:6px 12px}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(255,49,49,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(255,49,49,0)}100%{box-shadow:0 0 0 0 rgba(255,49,49,0)}}
+.meter{background:var(--ink);color:#fff;border-radius:22px;padding:18px 20px 16px;margin:0 0 10px;max-width:720px}
+.meter[hidden]{display:none}
+.meter .ml{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffb3b3}
+.meter .mv{display:block;font-family:var(--display);font-weight:800;font-size:clamp(34px,10.5vw,68px);line-height:1.05;letter-spacing:-.03em;margin:4px 0 6px;white-space:nowrap}
+.meter .ms{display:block;font-size:12.5px;color:#b9c3cc;line-height:1.35}
+.now{color:var(--mute);font-weight:400}
+.lede{font-size:clamp(18px,2.4vw,21px);max-width:36ch;margin:0 0 18px;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:720px}
+@media (min-width:620px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--soft);border-radius:14px;padding:12px 12px 10px}
+.stat b{font-family:var(--display);font-weight:800;font-size:clamp(30px,8vw,40px);line-height:1;display:block;letter-spacing:-.02em}
+.stat b.k{color:var(--k)}
+.stat span{font-size:12.5px;color:var(--mute);line-height:1.25;display:block;margin-top:4px}
+.upd{font-size:13px;color:var(--mute);margin:14px 0 0}
+
+section{padding:40px 0 8px}
+.eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.02;letter-spacing:-.025em;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px;max-width:58ch;font-size:15.5px}
+
+/* busca do bairro */
+.search{position:relative}
+.search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.search input{font:inherit;font-size:17px;width:100%;border:2px solid var(--ink);border-radius:16px;padding:16px 16px 16px 48px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow)}
+.search input::placeholder{color:#8b97a3}
+.chips{display:flex;gap:8px;margin:12px -18px 0;padding:2px 18px 6px;list-style:none;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;border:1px solid var(--hair);background:var(--paper);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip small{font-weight:400;opacity:.7;margin-left:4px}
+
+.panel{border:1px solid var(--hair);border-radius:22px;padding:20px;margin-top:16px;box-shadow:var(--shadow);background:var(--paper)}
+.ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big{font-family:var(--display);font-weight:800;font-size:clamp(52px,13vw,76px);line-height:.9;letter-spacing:-.03em;color:var(--b)}
+.ph p{margin:0;font-size:16px;max-width:22ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px 30px;margin-top:20px}
+.two h3,.h3{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.rank{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.rank li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;font-size:15px}
+.rank .nm{font-weight:600;line-height:1.2}
+.rank .br{grid-column:2/4;height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:-4px}
+.rank .br i{display:block;height:100%;background:var(--b);border-radius:3px}
+.rank b{font-family:var(--display);font-weight:800;font-size:18px}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;flex:none;object-fit:cover;background:var(--soft)}
+.tapb{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.rp{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;border:1px solid var(--hair);background:var(--paper);border-radius:20px;padding:16px;box-shadow:var(--shadow);align-items:center}
+.rp:hover{border-color:var(--ink)}
+.rp .rn{grid-row:1/3;font-family:var(--display);font-weight:800;font-size:44px;line-height:.9;letter-spacing:-.03em;color:var(--red);text-align:center;min-width:64px}
+.rp .rn small{display:block;font-family:var(--body);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+.rp .rr{font-weight:700;font-size:16.5px;line-height:1.2}
+.rp .rb{font-size:13.5px;color:var(--mute)}
+.rp .rm{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--mute);margin-top:8px}
+.rp .rm .lab{background:var(--b-t);color:var(--b)}
+.cob{background:var(--paper);border:2px solid var(--ink);border-radius:20px;padding:16px;margin:0 0 16px;display:flex;flex-direction:column;gap:12px}
+.cob h3{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.015em;margin:0;line-height:1.1}
+.cob p{margin:0;font-size:14.5px;color:var(--mute)}
+.cob textarea{font:inherit;font-size:15px;line-height:1.45;width:100%;min-height:150px;border:1px solid var(--hair);border-radius:12px;padding:12px;background:var(--soft);color:var(--ink);resize:vertical}
+.cob .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 14px;font-weight:700;font-size:15px;text-decoration:none;background:var(--ink);color:#fff;text-align:center}
+.btn.wa{background:#128c4a}.btn.gh{background:var(--soft);color:var(--ink)}
+.btn:hover{filter:brightness(1.12)}
+.cob .ct{font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}
+.cob .ct b{color:var(--ink)}
+.themes{display:flex;flex-direction:column;gap:9px;margin:0;padding:0;list-style:none}
+.themes li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;font-size:15px}
+.themes .ti{width:30px;height:30px;border-radius:9px;background:var(--b-t);color:var(--b);display:flex;align-items:center;justify-content:center}
+.themes b{font-weight:700}
+
+/* cartões de proposta */
+.items{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.it{display:grid;grid-template-columns:42px 1fr;gap:12px;border:1px solid var(--hair);border-radius:16px;padding:14px;background:var(--paper)}
+.it .ic{width:42px;height:42px;border-radius:12px;background:var(--kt);color:var(--k);display:flex;align-items:center;justify-content:center}
+.it .tx{margin:0;font-size:15.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.it .mt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--mute)}
+.lab{background:var(--kt);color:var(--k);border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px}
+.stt{border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px;background:var(--o-t);color:var(--o)}
+.stt.ok{background:var(--l-t);color:var(--ok)}.stt.no{background:#fdecea;color:var(--bad)}
+.it .ft{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px}
+.who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.who .av{width:22px;height:22px;font-size:9.5px}
+.who span.n{font-weight:600}
+.ext{font-weight:600;text-decoration:none;white-space:nowrap}
+.ext:hover{text-decoration:underline}
+.more{margin-top:14px;border:0;background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px;font-weight:700;width:100%}
+.more:hover{background:#26323e}
+
+/* homenagem ou trabalho */
+.split{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:3px;margin:0 0 16px}
+.split i{display:block;background:var(--k);min-width:5px}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.cat{display:grid;grid-template-columns:48px 1fr;gap:6px 14px;text-align:left;background:var(--kt);border:0;border-radius:20px;padding:18px;align-content:start;transition:transform .15s}
+.cat:hover{transform:translateY(-2px)}
+.cat .ci{width:48px;height:48px;border-radius:14px;background:var(--paper);color:var(--k);display:flex;align-items:center;justify-content:center;grid-row:1/3}
+.cat .cv{font-family:var(--display);font-weight:800;font-size:38px;line-height:1;letter-spacing:-.02em;color:var(--k)}
+.cat .cn{font-weight:700;font-size:16px;line-height:1.2}
+.cat .cd{grid-column:1/-1;font-size:14px;color:var(--ink);opacity:.78;margin-top:6px}
+.cat .go{grid-column:1/-1;font-size:14px;font-weight:700;color:var(--k);margin-top:4px}
+
+/* crachás */
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 10px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mute);font-weight:600}
+.field input,.field select{font:inherit;font-size:16px;font-weight:400;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:12px;padding:12px 14px;width:100%}
+.field input:focus,.field select:focus{background:var(--paper);border-color:var(--ink)}
+#conta{font-size:13.5px;color:var(--mute);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:20px}
+.badge{border:1px solid var(--hair);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);box-shadow:var(--shadow);min-width:0}
+.bh{background:var(--tint);padding:12px 18px 16px;position:relative}
+.slot{width:56px;height:10px;background:var(--paper);border-radius:999px;margin:0 auto 14px;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}
+.idr{display:grid;grid-template-columns:84px 1fr;gap:16px;align-items:center}
+.pho{width:84px;height:84px;border-radius:50%;background:var(--paper);color:var(--deep);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.02em;box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--deep);object-fit:cover}
+.idr h3{font-family:var(--display);font-weight:800;font-size:26px;line-height:1;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere;text-wrap:balance}
+.civil{font-size:12.5px;color:var(--ink);opacity:.7;margin:4px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pill{background:var(--ink);color:#fff;border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px}
+.pill.r{background:var(--paper);color:var(--ink)}
+.bb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:16px}
+.pres{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center}
+.ring{position:relative;width:76px;height:76px}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:20px}
+.pres p{margin:0;font-size:15px;line-height:1.35}
+.pres small{display:block;font-size:13.5px;color:var(--mute);margin-top:3px}
+.pres small b.bad{color:var(--bad)}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini div{background:var(--soft);border-radius:12px;padding:10px 12px}
+.mini b{font-family:var(--display);font-weight:800;font-size:19px;display:block;line-height:1.1}
+.mini span{font-size:12.5px;color:var(--mute)}
+.bar5{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px;margin:0 0 6px}
+.bar5 i{display:block;background:var(--k);min-width:3px}
+.pick{display:grid;grid-template-columns:10px 1fr auto 14px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px 6px;font-size:15px}
+.pick i{width:10px;height:10px;border-radius:3px;background:var(--k)}
+.pick b{font-weight:700}
+.pick .ar{color:var(--k);font-weight:700}
+.pick:hover{background:var(--kt)}
+.pick[disabled]{cursor:default;color:var(--mute);background:none}
+.pick[disabled] .ar{visibility:hidden}
+.vote{display:flex;gap:8px}.vote[hidden]{display:none}
+.vote div{flex:1;border-radius:12px;padding:10px 12px;background:var(--l-t)}
+.vote div.n{background:#fdecea}
+.vote b{font-family:var(--display);font-weight:800;font-size:22px;display:block;line-height:1}
+.vote span{font-size:12.5px}
+.lnk{background:none;border:0;padding:0;color:var(--b);font-weight:600;font-size:14.5px;text-align:left}
+.lnk:hover{text-decoration:underline}
+.foot{font-size:14px;margin:0;border-top:1px solid var(--hair);padding-top:12px}
+.foot a{font-weight:600;text-decoration:none}
+
+/* painel */
+.veil{position:fixed;inset:0;background:rgba(15,23,32,.45);z-index:9;display:none}
+.veil.on{display:block}
+.sheet{position:fixed;z-index:10;background:var(--paper);display:none;flex-direction:column;inset:0}
+.sheet.on{display:flex}
+@media (min-width:820px){.sheet{inset:4vh auto 4vh 50%;width:760px;transform:translateX(-50%);border-radius:24px;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.4)}}
+.sh-top{background:var(--kt);padding:18px 18px 14px;display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center}
+.sh-ic{width:46px;height:46px;border-radius:14px;background:var(--paper);color:var(--k);display:flex;align-items:center;justify-content:center}
+.sh-top h2{font-size:23px;margin:0;line-height:1.05}
+.sh-top p{margin:3px 0 0;font-size:13.5px;color:var(--ink);opacity:.75}
+.x{width:42px;height:42px;border-radius:50%;border:0;background:var(--paper);display:flex;align-items:center;justify-content:center}
+.sh-f{padding:10px 18px 2px;border-bottom:1px solid var(--hair)}
+.sh-f .chips{margin-top:0}
+.sh-body{overflow:auto;padding:16px 18px 40px;flex:1;background:var(--soft)}
+
+.cols{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:18px}
+.cols button{flex:1;min-width:0;border:0;padding:0;height:100%;background:none;display:flex;align-items:flex-end;cursor:pointer}
+.cols i{display:block;width:100%;background:var(--ink);border-radius:4px 4px 0 0}
+.cols button:hover i,.cols button.on i{background:var(--red)}
+.pg{list-style:none;margin:14px 0 0;padding:0}
+.pg li{border-top:1px solid var(--hair)}
+.pg details{padding:0}.pg summary{list-style:none;cursor:pointer;padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:baseline}
+.pg summary::-webkit-details-marker{display:none}
+.pg .nm{font-weight:600;overflow-wrap:anywhere}.pg .br{grid-column:1/-1;height:6px;border-radius:6px;background:var(--soft)}.pg .br i{display:block;height:100%;border-radius:6px;background:var(--ink)}
+.pg p{margin:0 0 12px;font-size:14px;color:var(--mute)}
+#p-t{font:inherit;font-weight:400;font-size:15px;line-height:1.5;width:100%;border:1px solid var(--hair);border-radius:14px;padding:14px;background:var(--soft);color:var(--ink);resize:vertical}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.how div{background:var(--soft);border-radius:16px;padding:16px}
+.how h3{font-size:15px;margin:0 0 4px}
+.how p{font-size:14.5px;color:var(--mute);margin:0}
+footer{padding:26px 0 50px;color:var(--mute);font-size:13.5px;margin-top:36px;border-top:1px solid var(--hair)}
+footer p{margin:0 0 6px;max-width:70ch}
+@media (prefers-reduced-motion:reduce){.cat{transition:none}.live i{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="live" id="live"><i></i><span id="livet">Ao vivo</span></div>
+    <h1 id="marca"></h1>
+    <p class="lede"><b id="frase"></b> <span id="lede2">O que cada vereador fez desde a posse, contado todo dia.</span></p>
+    <div class="meter" id="meter" hidden>
+      <span class="ml" id="mlab"></span>
+      <b class="mv num" id="tick">R$ 0</b>
+      <span class="ms" id="msub"></span>
+    </div>
+    <div class="stats num" id="stats"></div>
+    <p class="upd" id="upd"></p>
+  </header>
+
+  <section aria-labelledby="h-b" id="sec-b">
+    <span class="eye">Comece por aqui</span>
+    <h2 id="h-b">O que pediram pelo seu bairro?</h2>
+    <p class="sub">Digite o bairro ou a rua. Sem nada digitado, você vê a cidade inteira.</p>
+    <label class="search" for="bq">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="bq" type="search" list="bl" placeholder="Digite seu bairro ou sua rua" autocomplete="off" aria-label="Bairro ou rua">
+    </label>
+    <datalist id="bl"></datalist>
+    <ul class="chips" id="chips"></ul>
+    <div id="bres" aria-live="polite"></div>
+  </section>
+
+  <section aria-labelledby="h-r" id="sec-r">
+    <span class="eye">Só aqui</span>
+    <h2 id="h-r">O problema que não some</h2>
+    <p class="sub">Quando o mesmo pedido volta várias vezes para a mesma rua, é sinal de que o problema continua lá. O site da Câmara não mostra isso: nós cruzamos os pedidos um por um.</p>
+    <div class="reps" id="reps"></div>
+    <p class="mute" style="font-size:13.5px;margin:12px 0 0;max-width:62ch">Pedido repetido não prova que a Prefeitura ignorou: pode ser outro trecho da mesma rua. Abra o cartão e leia os pedidos.</p>
+  </section>
+
+  <section aria-labelledby="h-h" id="sec-h">
+    <span class="eye">O trabalho da Câmara</span>
+    <h2 id="h-h">Homenagem ou trabalho?</h2>
+    <p class="sub" id="hsub"></p>
+    <div class="split" id="split" role="img" aria-label="Divisão das propostas por tipo"></div>
+    <div class="cats" id="cats"></div>
+  </section>
+
+  <section aria-labelledby="h-g" id="sec-g" hidden>
+    <span class="eye">O dinheiro da Câmara</span>
+    <h2 id="h-g">Para onde foi o dinheiro</h2>
+    <p class="sub" id="g-sub"></p>
+    <div class="panel">
+      <div class="ph" id="g-ph"><span class="big num" id="g-tot" style="font-size:clamp(34px,9vw,64px);white-space:nowrap"></span><p id="g-tl"></p></div>
+      <div class="cols" id="g-cols" role="img"></div>
+      <p class="mute" id="g-mes" aria-live="polite" style="margin:10px 0 0;font-size:14.5px"></p>
+      <div class="two" style="margin-top:22px" id="g-div"></div>
+      <p class="h3" style="margin-top:26px">Empresas e entidades que mais receberam</p>
+      <label class="field" for="g-q">Procurar pelo nome
+        <input id="g-q" type="search" placeholder="Digite parte do nome" autocomplete="off"></label>
+      <ol class="pg" id="g-l"></ol>
+      <p class="mute" style="font-size:13.5px;margin:14px 0 0;max-width:66ch">Receber da Câmara não é irregular: a maior parte é serviço contratado, imposto e previdência. O número mostra para onde o dinheiro foi, não se o gasto foi bom ou ruim.</p>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-p" id="sec-p" hidden>
+    <span class="eye">Falta uma parte</span>
+    <h2 id="h-p">E as propostas e as faltas?</h2>
+    <p class="sub">A Câmara ainda não abriu esses dados de um jeito que este site possa usar. Qualquer morador pode pedir. Copie o texto, preencha o seu nome e mande para a Câmara.</p>
+    <label class="field" for="p-t">Pedido pela Lei de Acesso à Informação
+      <textarea id="p-t" rows="13" readonly></textarea></label>
+    <div class="acts" style="margin-top:12px"><button class="btn" type="button" id="p-c">Copiar pedido</button></div>
+  </section>
+
+  <section aria-labelledby="h-v" id="sec-v">
+    <span class="eye">Um por um</span>
+    <h2 id="h-v">Os vereadores</h2>
+    <p class="sub" id="vsub"></p>
+    <div class="tools">
+      <label class="field" for="q">Buscar por nome
+        <input id="q" type="search" placeholder="Digite o nome" autocomplete="off">
+      </label>
+      <label class="field" for="partido">Partido
+        <select id="partido"><option value="">Todos</option></select>
+      </label>
+      <label class="field" for="ordem">Ordenar por
+        <select id="ordem">
+          <option value="nome">Nome (A–Z)</option>
+          <option value="faltas">Quem mais faltou</option>
+          <option value="l">Mais propostas de lei</option>
+          <option value="h">Mais homenagens</option>
+          <option value="b">Mais pedidos para os bairros</option>
+          <option value="nao">Quem mais votou “não”</option>
+        </select>
+      </label>
+    </div>
+    <p id="conta" aria-live="polite"></p>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section aria-labelledby="h-c">
+    <span class="eye">Transparência</span>
+    <h2 id="h-c">De onde vêm os números</h2>
+    <p class="sub" id="m-sub">Tudo sai do sistema da própria Câmara Municipal. Nada é digitado à mão.</p>
+    <div class="how">
+      <div class="ver"><h3>Presença</h3><p id="m-pres"></p></div>
+      <div class="ver"><h3>Homenagem ou trabalho</h3><p>O site separa cada proposta pelo tipo e pelas palavras do texto oficial, com a mesma regra para todos. Abra qualquer grupo, leia uma por uma e tire sua conclusão.</p></div>
+      <div class="ver"><h3>Pedido não é obra feita</h3><p>Um pedido de melhoria é só um pedido. O sistema da Câmara não informa se a Prefeitura atendeu.</p></div>
+      <div id="c-sal"><h3>Salário</h3><p id="m-sal"></p></div>
+      <div id="c-gas" hidden><h3>Gastos</h3><p id="m-gas"></p></div>
+      <div class="ver" id="c-vot"><h3>Votos</h3><p id="m-vot"></p></div>
+      <div><h3>Achou um erro?</h3><p id="m-err">Abra a ficha oficial pelo link do crachá e compare. Se a Câmara corrigir o registro, o número daqui muda na atualização seguinte.</p></div>
+    </div>
+  </section>
+
+  <footer>
+    <p id="quem"></p>
+    <p id="rod"></p>
+  </footer>
+</div>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+  <div class="sh-top" id="sh-top"><span class="sh-ic" id="sh-i"></span><div><h2 id="sh-t"></h2><p id="sh-s"></p></div>
+    <button class="x" id="sh-x" type="button" aria-label="Fechar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="sh-f" id="sh-f"></div>
+  <div class="sh-body" id="sh-b"></div>
+</div>
+
+<script src="dados.js"></script>
+<script>
+const D=window.RX, V=D.v, IT=D.items, C=D.cfg, TEMSAL=D.sal.v>0; // item: [id,codigo,texto,aaaammdd,grupo,resultado,autores,ehMateria]
+const nf=n=>Number(n).toLocaleString('pt-BR');
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const dt=s=>s.length===8?`${+s.slice(6)} ${MES[+s.slice(4,6)-1]} ${s.slice(0,4)}`:s.split('-').reverse().join('/');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const $=id=>document.getElementById(id);
+/* o que muda de cidade para cidade vem de cidade.json */
+document.title=`${C.nome_do_site} · ${C.cidade}-${C.uf}`;
+$('frase').textContent=C.frase;
+$('marca').innerHTML='<span class="wm"></span>'; $('marca').firstChild.innerHTML=esc(C.nome_do_site).replace(/\bPT\b/g,'<em>PT</em>');
+{const im=new Image(); im.alt=C.nome_do_site; im.onload=()=>$('marca').replaceChildren(im); im.src='logo.png'} // se existir logo.png na pasta, ele entra no lugar do nome
+$('h-v').textContent=`Os ${V.length} vereadores`;
+if(!D.rep.length)$('sec-r').hidden=true;
+$('quem').textContent=`${C.nome_do_site} é um projeto independente de ${C.responsavel}, sem vínculo com a Câmara, com a Prefeitura ou com partido.${C.satira?' O nome do site é uma sátira.':''}`;
+const svg=(p,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICON={
+ pin:'<path d="M12 21s7-6.2 7-11a7 7 0 10-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+ ask:'<path d="M21 12a8 8 0 01-11.8 7L4 20l1.2-4.4A8 8 0 1121 12z"/><path d="M9.8 9.5a2.3 2.3 0 114 1.6c-.7.6-1.3 1-1.3 1.9"/><path d="M12.5 16h.01"/>',
+ medal:'<circle cx="12" cy="14" r="5"/><path d="M9 9.5L6.5 3h4L12 6.5 13.5 3h4L15 9.5"/>',
+ law:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
+ dots:'<circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/>',
+ road:'<path d="M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v3"/>',
+ leaf:'<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 14z"/><path d="M5 19c3-4 6-7 10-9"/>',
+ bulb:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>',
+ sign:'<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
+ walk:'<path d="M4 20h16M6 20v-5h4v5M10 15V9h4v11M14 9V4h4v16"/>',
+ tree:'<path d="M12 21v-7"/><path d="M12 14a5 5 0 01-4-8 4.5 4.5 0 018 0 5 5 0 01-4 8z"/><path d="M6 21h12"/>',
+ cross:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+ book:'<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 21V5M9 7h6"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+ drop:'<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
+ bus:'<rect x="4" y="4" width="16" height="13" rx="2"/><path d="M4 11h16M8 17v3M16 17v3M8 14h.01M16 14h.01"/>',
+ heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.5-7 10-7 10z"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.5-3-5.5 3 1.2-6L3.2 9.4l6.1-.8z"/>',
+ cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+ flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>'
+};
+const CAT={
+ b:['Pedidos de melhoria nos bairros','Tapar buraco, podar árvore, trocar lâmpada, pintar lombada. É um pedido: a Prefeitura decide se faz.','pin','Pedido'],
+ c:['Perguntas e cobranças','Pedidos de explicação à Prefeitura e apelos a outros órgãos, como o governo do estado.','ask','Cobrança'],
+ h:['Homenagens','Parabéns, votos de pesar, título de cidadão, nome de rua e datas comemorativas.','medal','Homenagem'],
+ l:['Propostas de lei','Projetos que criam regra, programa ou obrigação na cidade.','law','Proposta de lei'],
+ o:['Outros','Notas de apoio ou repúdio e regras internas da Câmara.','dots','Outro']};
+const ORDER=['b','c','h','l','o'];
+/* assunto de cada proposta, pelas palavras do texto oficial */
+const TH=[
+ ['luz','Iluminação','bulb',/iluminac|lampada|luminaria|poste|\bled\b/],
+ ['asf','Asfalto e buracos','road',/tapa[- ]buraco|buraco|asfalt|recape|pavimenta/],
+ ['tra','Trânsito','sign',/sinalizac|lombada|transito|semaforo|faixa de pedestre|redutor|rotatoria|estacionamento|placa/],
+ ['agu','Água e esgoto','drop',/esgoto|vazamento|drenagem|alagamento|enchente|agua|bueiro|boca de lobo|galeria pluvial/],
+ ['lim','Limpeza e poda','leaf',/rocag|limpeza|capina|poda|mato|entulho|cata[- ]bagulho|arvore|descarte/],
+ ['cal','Calçadas','walk',/calcada|passeio publico|sarjet|meio[- ]fio|guia/],
+ ['laz','Praças e lazer','tree',/praca|playground|academia ao ar livre|parque|quadra|campo de futebol|area de lazer/],
+ ['sau','Saúde','cross',/\bubs\b|saude|medic|hospital|\bupa\b|dengue|vacina/],
+ ['edu','Escolas','book',/escola|emei|emef|emeb|creche|aluno|educac/],
+ ['seg','Segurança','shield',/seguranca|guarda municipal|ronda|camera|policia|monitoramento/],
+ ['bus','Ônibus','bus',/onibus|transporte publico|transporte coletivo/]];
+const THH=[
+ ['pes','Votos de pesar','heart',/pesar/],
+ ['tit','Títulos e medalhas','star',/titulo|medalha|diploma|honor/],
+ ['nom','Nomes de rua e prédio','flag',/denomina|da nome/],
+ ['dat','Datas comemorativas','cal',/institui o dia|institui a semana|dia municipal|semana municipal|calendario|data comemorativa|institui o mes/],
+ ['par','Parabéns e aplausos','medal',/./]];
+const THX={}; [...TH,...THH].forEach(t=>THX[t[0]]=t);
+function clean(it){
+  let t=it[2].trim();
+  if(it[4]==='b')t=t.replace(/^indica(?:\s+ao\s+(?:poder\s+)?executivo(?:\s+municipal)?(?:\s+e\s+aos?\s+[oó]rg[aã]os?\s+competentes)?)?[,:]?\s+(?:a\s+necessidade\s+de\s+|a\s+realizacao\s+de\s+|a\s+realização\s+de\s+|que\s+seja\s+(?:feit[oa]|realizad[oa])\s+)?/i,'');
+  else if(it[1].startsWith('REQ'))t=t.replace(/^requer\s+informa(?:ção|ções|cao|coes)\s+(?:sobre|a\s+respeito\s+d[eoa]s?|acerca\s+d[eoa]s?|referentes?\s+[aà]s?|quanto\s+[aà]s?)\s+/i,'');
+  t=t.replace(/^(?:a|o|as|os)\s+(?=\S)/i,m=>t.length>40?'':m);
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+IT.forEach(it=>{it.n=norm(it[2]); const c=it[4];
+  it.th=it[8]||'';
+  it.tx=clean(it)});
+const hue=i=>(i*47+12)%360;
+const avStyle=i=>`background:hsl(${hue(i)} 80% 92%);color:hsl(${hue(i)} 55% 28%)`;
+const ini=s=>{const w=s.replace(/^(Professora|Dr\.?|Dra\.?)\s+/,'').split(/\s+/).filter(x=>!/^(da|de|do|dos|das)$/i.test(x));return (w[0][0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()};
+V.forEach((v,i)=>{v.in=ini(v.ap)});
+const av=i=>V[i].foto?`<img class="av" src="fotos/${V[i].id}.jpg" alt="" loading="lazy">`:`<span class="av" style="${avStyle(i)}" aria-hidden="true">${V[i].in}</span>`;
+const mesAno=s=>`${MES[+s.slice(4,6)-1]} ${s.slice(0,4)}`;
+
+/* ---------- cartão de proposta ---------- */
+function stt(r){if(!r)return'';const k=/^aprovad/i.test(r)&&!/vista/i.test(r)?'ok':/rejeit/i.test(r)?'no':'';return `<span class="stt ${k}">${esc(r)}</span>`}
+function itemHTML(it,showAut){
+  const c=it[4], t=THX[it.th], icon=t?t[2]:CAT[c][2];
+  const who=showAut?`<span class="who">${it[6].slice(0,3).map(a=>av(a)+`<span class="n">${esc(V[a].ap)}</span>`).join('')}${it[6].length>3?`<span class="mute">+${it[6].length-3}</span>`:''}</span>`:'<span></span>';
+  const link=it[9]?`<a class="ext" href="${esc(it[9])}">Abrir na Câmara ↗</a>`:it[7]?`<a class="ext" href="${esc(C.lm||C.base+'/materia/')}${it[0]}">Abrir na Câmara ↗</a>`:'';
+  return `<li class="it k-${c}"><span class="ic">${svg(ICON[icon])}</span><div>
+    <p class="tx">${esc(it.tx)}</p>
+    <div class="mt"><span class="lab">${t?esc(t[1]):CAT[c][3]}</span>${stt(it[5])}<span>${dt(it[3])}</span><span>·</span><span>${esc(it[1])}</span></div>
+    <div class="ft">${who}${link}</div></div></li>`;
+}
+function pager(host,items,showAut,step){
+  let n=0; host.innerHTML='<ul class="items"></ul>';
+  const ul=host.firstChild, btn=document.createElement('button');
+  btn.className='more'; btn.type='button';
+  const add=()=>{ul.insertAdjacentHTML('beforeend',items.slice(n,n+step).map(i=>itemHTML(i,showAut)).join(''));n+=step;
+    if(n>=items.length)btn.remove();else btn.textContent=`Mostrar mais ${Math.min(step,items.length-n)} de ${nf(items.length-n)}`};
+  btn.addEventListener('click',add); if(items.length>step)host.appendChild(btn); add();
+}
+function themeCount(items){const m=new Map();items.forEach(it=>{if(it.th)m.set(it.th,(m.get(it.th)||0)+1)});return [...m.entries()].sort((a,b)=>b[1]-a[1])}
+
+/* ---------- painel ---------- */
+const sheet=$('sheet'), veil=$('veil'); let lastFocus=null;
+function openSheet(k,icon,title,sub){
+  lastFocus=document.activeElement; $('sh-top').className='sh-top k-'+k; $('sh-i').innerHTML=svg(ICON[icon],24);
+  $('sh-t').textContent=title; $('sh-s').textContent=sub||''; $('sh-f').innerHTML=''; $('sh-f').style.display='none'; $('sh-b').innerHTML=''; $('sh-b').scrollTop=0;
+  sheet.classList.add('on'); veil.classList.add('on'); document.body.style.overflow='hidden'; $('sh-x').focus();
+}
+function closeSheet(){sheet.classList.remove('on');veil.classList.remove('on');document.body.style.overflow='';if(lastFocus)lastFocus.focus()}
+$('sh-x').addEventListener('click',closeSheet); veil.addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet.classList.contains('on'))closeSheet()});
+function openCat(c,vi){
+  const all=IT.filter(it=>it[4]===c&&(vi==null||it[6].includes(vi)));
+  openSheet(c,CAT[c][2],CAT[c][0],`${nf(all.length)} ${vi==null?'de todos os vereadores':'de '+V[vi].ap} até agora`);
+  const th=themeCount(all); let cur='';
+  const draw=()=>{pager($('sh-b'),cur?all.filter(it=>it.th===cur):all,vi==null,20)};
+  if(th.length>1){
+    $('sh-f').style.display='';
+    $('sh-f').innerHTML=`<ul class="chips"><li><button class="chip on" type="button" data-t="">Tudo<small>${nf(all.length)}</small></button></li>${th.map(([k,n])=>`<li><button class="chip" type="button" data-t="${k}">${esc(THX[k][1])}<small>${nf(n)}</small></button></li>`).join('')}</ul>`;
+    $('sh-f').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;cur=b.dataset.t;$('sh-f').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));$('sh-b').scrollTop=0;draw()};
+  }
+  draw();
+}
+function openNaos(vi){
+  const v=V[vi];
+  openSheet('o','sign',`Quando ${v.ap} não votou “sim”`,`${v.naos.length} votações até agora`);
+  $('sh-b').innerHTML='<ul class="items">'+v.naos.map(n=>`<li class="it k-o"><span class="ic">${svg(ICON.sign)}</span><div><p class="tx">${esc(n.e)}</p>
+    <div class="mt"><span class="stt ${n.v==='nao'?'no':''}">${n.v==='nao'?'Votou não':'Absteve-se'}</span><span>${dt(n.d.replace(/-/g,''))}</span><span>·</span><span>${esc(n.t)}</span></div>
+    <div class="ft"><span class="mute">Proposta de: ${esc(n.a)}</span><a class="ext" href="${esc(n.u)}">Abrir na Câmara ↗</a></div></div></li>`).join('')+'</ul>';
+}
+
+/* ---------- topo vivo ---------- */
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function countUp(el,to){ if(reduce){el.textContent=nf(to);return} const t0=performance.now(),from=Math.round(to*.82);
+  const step=t=>{const p=Math.min(1,(t-t0)/900),e=1-Math.pow(1-p,3);el.textContent=nf(Math.round(from+(to-from)*e));if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+const STATS=[['',IT.length,'propostas até agora'],['k-b',D.catot.b||0,'pedidos nos bairros até agora'],['k-h',D.catot.h||0,'homenagens até agora'],['k-l',D.catot.l||0,'propostas de lei até agora']];
+$('stats').innerHTML=STATS.map(([k,n,l],i)=>`<div class="stat ${k}"><b class="${k?'k':''}" id="st${i}">${nf(n)}</b><span>${l}</span></div>`).join('');
+STATS.forEach(([k,n],i)=>countUp($('st'+i),n));
+/* salário: 19 vereadores x valor mensal, proporcional ao tempo desde a posse */
+const POSSE=new Date(D.posse+'T00:00:00-03:00').getTime(), POR_MS=V.length*D.sal.v*12/(365.25*864e5);
+const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+function tick(){ $('tick').textContent=brl.format((Date.now()-POSSE)*POR_MS) }
+if(TEMSAL){$('meter').hidden=false;$('mlab').textContent=`Salário pago aos ${V.length} vereadores desde a posse`;$('msub').textContent=`e subindo agora · estimativa: ${V.length} salários de R$ ${nf(D.sal.v)} por mês`;tick(); if(!reduce)setInterval(tick,120)}
+const GER=new Date(D.gerh);
+function ago(){ const m=Math.max(0,Math.round((Date.now()-GER.getTime())/6e4));
+  const q=m<2?'agora mesmo':m<60?`há ${m} minutos`:m<120?'há 1 hora':m<1440?`há ${Math.floor(m/60)} horas`:m<2880?'ontem':`há ${Math.floor(m/1440)} dias`;
+  $('livet').textContent=`Ao vivo · dados conferidos ${q}`;
+  $('upd').textContent=`Última conferência na Câmara: ${GER.toLocaleDateString('pt-BR',{day:'numeric',month:'long'})} às ${GER.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. O robô volta lá todo dia.`}
+if(!C.fonte||C.fonte==='sistema'){ago(); setInterval(ago,6e4)}
+
+/* ---------- pedidos repetidos ---------- */
+D.rep.forEach(g=>{g.items=g.ids.map(n=>IT[n])});
+const repHTML=g=>`<button class="rp" type="button" data-g="${D.rep.indexOf(g)}"><span class="rn num">${g.n}<small>vezes</small></span>
+  <span class="rr">${esc(g.r)}</span><span class="rb">${esc(g.b||C.cidade)}</span>
+  <span class="rm"><span class="lab">${esc(THX[g.th][1])}</span><span>${g.a} ${g.a===1?'vereador pediu':'vereadores pediram'}</span><span>·</span><span>de ${mesAno(g.d0)} a ${mesAno(g.d1)}</span></span><span class="go" style="grid-column:1/-1;color:var(--red);font-weight:700;font-size:14px;margin-top:6px">Ver pedidos e cobrar →</span></button>`;
+const TEMA={luz:'iluminação',asf:'conserto de asfalto',tra:'melhoria no trânsito',agu:'conserto de água e esgoto',lim:'limpeza e poda',cal:'conserto de calçada',laz:'melhoria em praça e área de lazer',sau:'melhoria na saúde',edu:'melhoria em escola',seg:'segurança',bus:'melhoria no ônibus'};
+const SITE=/^https?:/.test(location.protocol)&&!/claude/.test(location.hostname)?location.origin+location.pathname:C.endereco_do_site;
+function openRep(g){
+  openSheet('b',THX[g.th][2],g.r,`${THX[g.th][1]} · pedido ${g.n} vezes até agora${g.b?' · '+g.b:''}`);
+  const cnt=new Map(); g.items.forEach(it=>it[6].forEach(a=>cnt.set(a,(cnt.get(a)||0)+1)));
+  const who=[...cnt.entries()].sort((a,b)=>b[1]-a[1]);
+  const msg=a=>`Olá, ${V[a].ap}. Moro em ${C.cidade}. A Câmara já recebeu ${g.n} pedidos de ${TEMA[g.th]||'melhoria'} na ${g.r}${g.b?', '+g.b:''}, desde ${mesAno(g.d0)}. ${cnt.get(a)===1?'Um deles saiu':cnt.get(a)+' deles saíram'} do seu gabinete, e o problema continua. O que a Prefeitura respondeu? O que ainda dá para fazer?\n\nFonte: ${SITE}`;
+  $('sh-b').innerHTML=`<div class="cob"><h3>Cobre uma resposta</h3>
+    <p>A mensagem já vem pronta. Escolha o vereador, ajuste o texto se quiser e envie.</p>
+    <label class="field" for="cob-v">Para quem
+      <select id="cob-v">${who.map(([a,n])=>`<option value="${a}">${esc(V[a].ap)} (${n} ${n===1?'pedido':'pedidos'} para esta rua)</option>`).join('')}</select></label>
+    <label class="field" for="cob-t">Mensagem
+      <textarea id="cob-t"></textarea></label>
+    <div class="acts" id="cob-a"></div><div class="ct" id="cob-c"></div></div>
+    <p class="h3">Os ${g.n} pedidos, do mais recente ao mais antigo</p><div id="replist"></div>`;
+  const sel=$('cob-v'), ta=$('cob-t');
+  const links=()=>{const v=V[+sel.value], t=encodeURIComponent(ta.value);
+    $('cob-a').innerHTML=(v.whats?`<a class="btn wa" href="https://wa.me/55${v.whats}?text=${t}">WhatsApp do gabinete</a>`:'')
+      +(v.email?`<a class="btn" href="mailto:${esc(v.email)}?subject=${encodeURIComponent(g.r+': o problema continua')}&body=${t}">Enviar por e-mail</a>`:'')
+      +`<a class="btn wa" href="https://wa.me/?text=${t}">Mandar no grupo do bairro</a><button class="btn gh" type="button" id="cob-cp">Copiar mensagem</button>`;
+    $('cob-c').innerHTML=[v.email?`E-mail oficial: <b>${esc(v.email)}</b>`:'',v.tel?`Telefone do gabinete: <b>${esc(v.tel)}</b>`:''].filter(Boolean).join(' · ')+(v.whats?'':'<br>A Câmara não divulga WhatsApp deste gabinete no sistema.');
+    $('cob-cp').onclick=async e=>{try{await navigator.clipboard.writeText(ta.value);e.target.textContent='Copiado'}catch(_){ta.focus();ta.select();e.target.textContent='Selecionado: copie com o dedo'}}};
+  const fill=()=>{ta.value=msg(+sel.value);links()};
+  sel.addEventListener('change',fill); ta.addEventListener('input',links); fill();
+  pager($('replist'),g.items,true,20);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b)openRep(D.rep[+b.dataset.g])});
+(function(){ let n=0; const host=$('reps'), btn=document.createElement('button'); btn.className='more'; btn.type='button'; btn.style.gridColumn='1/-1';
+  const add=()=>{host.insertAdjacentHTML('beforeend',D.rep.slice(n,n+9).map(repHTML).join(''));n+=9;host.appendChild(btn);
+    if(n>=D.rep.length)btn.remove();else btn.textContent=`Mostrar mais ruas (${D.rep.length-n} na fila)`};
+  btn.addEventListener('click',()=>{btn.remove();add()}); add(); })();
+
+/* ---------- bairro ---------- */
+$('bl').innerHTML=D.bairros.map(b=>`<option value="${esc(b)}"></option>`).join('');
+$('chips').innerHTML=D.bairros.slice(0,10).map(b=>`<li><button class="chip" type="button" data-b="${esc(b)}">${esc(b)}</button></li>`).join('');
+function bairro(q){
+  const host=$('bres'), k=norm(q.trim()), city=k.length===0;
+  $('chips').querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',norm(x.dataset.b)===k));
+  if(!city&&k.length<3){host.innerHTML='<div class="panel"><p class="mute" style="margin:0">Continue digitando: preciso de pelo menos 3 letras.</p></div>';return}
+  const items=city?IT:IT.filter(it=>it.n.includes(k));
+  if(!items.length){host.innerHTML=`<div class="panel"><p class="mute" style="margin:0">Nada encontrado para “${esc(q)}”. Confira a grafia ou tente só uma parte do nome.</p></div>`;return}
+  const cnt=new Map(); items.forEach(it=>it[6].forEach(a=>cnt.set(a,(cnt.get(a)||0)+1)));
+  const top=[...cnt.entries()].sort((a,b)=>b[1]-a[1]), mx=top[0][1], th=themeCount(city?items.filter(it=>it[4]==='b'||it[4]==='c'):items).slice(0,5);
+  const reps=city?[]:D.rep.filter(g=>g.items.some(it=>it.n.includes(k))).slice(0,3);
+  host.innerHTML=`<div class="panel">
+   <div class="ph"><span class="big num">${nf(items.length)}</span><p>${city?'propostas para <b>a cidade inteira</b> até agora':`${items.length===1?'proposta cita':'propostas citam'} <b>${esc(q.trim())}</b> até agora`}</p></div>
+   <div class="two">
+     <div><h3>${city?'Quem mais propôs':'Quem mais pediu'}</h3><ol class="rank">${top.slice(0,5).map(([a,n])=>`<li>${av(a)}<span class="nm">${esc(V[a].ap)} <span class="mute" style="font-weight:400">· ${esc(V[a].part)}</span></span><b class="num">${nf(n)}</b><span class="br"><i style="width:${n/mx*100}%"></i></span></li>`).join('')}</ol>
+       ${top.length>5?`<p class="mute" style="font-size:13.5px;margin:10px 0 0">${city?`Os outros ${top.length-5} estão nos crachás, mais abaixo.`:`Mais ${top.length-5} vereadores também citaram.`}</p>`:''}</div>
+     ${th.length?`<div><h3>O que mais pedem</h3><ul class="themes">${th.map(([t,n])=>`<li><span class="ti">${svg(ICON[THX[t][2]],18)}</span><span>${esc(THX[t][1])}</span><b class="num">${nf(n)}</b></li>`).join('')}</ul></div>`:''}
+     ${city?`<div><h3>Bairros mais citados</h3><ul class="themes">${D.bairros.slice(0,5).map((b,i)=>`<li><span class="ti">${svg(ICON.pin,18)}</span><button class="lnk" type="button" data-b="${esc(b)}">${esc(b)}</button><b class="num">${nf(D.bairrosn[i])}</b></li>`).join('')}</ul></div>`:''}
+   </div>
+   ${reps.length?`<p class="h3" style="margin-top:24px">Problemas que voltam aqui</p><div class="reps">${reps.map(repHTML).join('')}</div>`:''}
+   <p class="h3" style="margin-top:24px">${city?'As propostas mais recentes da cidade':'Os pedidos mais recentes'}</p><div id="blist"></div></div>`;
+  pager($('blist'),items,true,4);
+}
+$('bq').addEventListener('input',e=>bairro(e.target.value));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(b){$('bq').value=b.dataset.b;bairro(b.dataset.b);$('bq').scrollIntoView({block:'start',behavior:reduce?'auto':'smooth'})}});
+bairro('');
+
+/* ---------- homenagem ou trabalho ---------- */
+const tot=ORDER.reduce((s,c)=>s+(D.catot[c]||0),0);
+$('hsub').textContent=`Os ${V.length} vereadores juntos apresentaram ${nf(tot)} propostas até agora.${D.fora.prefeitura?` No mesmo período, a Prefeitura mandou ${nf(D.fora.prefeitura)}.`:''} Toque em um grupo para ler cada uma.`;
+$('split').innerHTML=ORDER.map(c=>`<i class="k-${c}" style="flex:${D.catot[c]||0} 1 0"></i>`).join('');
+$('cats').innerHTML=ORDER.map(c=>`<button class="cat k-${c}" type="button" data-c="${c}"><span class="ci">${svg(ICON[CAT[c][2]],26)}</span><span class="cv num">${nf(D.catot[c]||0)}</span><span class="cn">${CAT[c][0]} <span class="now">até agora</span></span><span class="cd">${CAT[c][1]}</span><span class="go">Ver todas →</span></button>`).join('');
+$('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)openCat(b.dataset.c,null)});
+
+/* ---------- crachás ---------- */
+const pct=D.nvot?Math.floor(D.unan/D.nvot*100):0;
+$('vsub').textContent=(D.nvot?(D.unan===D.nvot?`O sistema registrou o voto de cada um em ${nf(D.nvot)} votações. Em todas, todo mundo votou igual. `:`Até agora, em ${pct} de cada 100 votações todos votaram igual. `):'')+'Toque nos números do crachá para ver os detalhes.';
+[...new Set(V.map(v=>v.part))].sort((a,b)=>a.localeCompare(b,'pt')).forEach(p=>{const o=document.createElement('option');o.value=p;o.textContent=`${p} (${V.filter(v=>v.part===p).length})`;$('partido').appendChild(o)});
+function ring(v){
+  const t=v.P+v.A+v.F, C=2*Math.PI*30, seg=(n,col,off)=>n?`<circle cx="38" cy="38" r="30" fill="none" stroke="${col}" stroke-width="9" stroke-dasharray="${n/t*C} ${C}" stroke-dashoffset="${-off/t*C}" transform="rotate(-90 38 38)"/>`:'';
+  return `<div class="ring"><svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label="${v.P} presenças em ${t} sessões"><circle cx="38" cy="38" r="30" fill="none" stroke="#eef1f4" stroke-width="9"/>${seg(v.P,'#0f1720',0)}${seg(v.A,'#e0a23a',v.P)}${seg(v.F,'#d23a2e',v.P+v.A)}</svg><b class="num" ${v.P===t?'style="font-size:16px"':''}>${Math.round(v.P/t*100)}%</b></div>`;
+}
+function badge(v){
+  const i=V.indexOf(v), t=v.P+v.A+v.F, h=hue(i);
+  return `<article class="badge" style="--tint:hsl(${h} 85% 94%);--deep:hsl(${h} 55% 30%)">
+   <div class="bh"><div class="slot" aria-hidden="true"></div>
+     <div class="idr">${v.foto?`<img class="pho" src="fotos/${v.id}.jpg" alt="Foto de ${esc(v.ap)}" loading="lazy">`:`<div class="pho" aria-hidden="true">${v.in}</div>`}<div><h3>${esc(v.ap)}</h3><p class="civil">${esc(v.nome)}</p></div></div>
+     <div class="tags"><span class="pill">${esc(v.part)}</span>${v.mesa?`<span class="pill r">${esc(v.mesa)} da Câmara</span>`:''}${v.ini>D.posse?`<span class="pill r">No cargo desde ${dt(v.ini.replace(/-/g,''))}</span>`:''}</div></div>
+   <div class="bb">
+     ${D.sempres?'':t?`<div class="pres">${ring(v)}<p><b class="num">${v.P} de ${t}</b> sessões até agora<small class="num">${v.A} ${v.A===1?'justificada':'justificadas'} · <b class="${v.F?'bad':''}">${v.F} ${v.F===1?'ausência':'ausências'} sem justificativa no sistema</b></small></p></div>`:'<p class="mute" style="margin:0;font-size:14px">Ainda sem sessões registradas no mandato dele.</p>'}
+     ${TEMSAL||v.votos?`<div class="mini num">${TEMSAL?`<div><b>R$ ${nf(D.sal.v)}</b><span>salário por mês</span></div>`:''}${v.votos?`<div><b>${nf(v.votos)}</b><span>votos na eleição</span></div>`:''}</div>`:''}
+     <div><p class="h3">O que propôs até agora</p>
+       <div class="bar5" aria-hidden="true">${ORDER.map(c=>v.cat[c]?`<i class="k-${c}" style="flex:${v.cat[c]} 1 0"></i>`:'').join('')}</div>
+       ${ORDER.map(c=>`<button class="pick k-${c} num" type="button" data-v="${i}" data-c="${c}" ${v.cat[c]?'':'disabled'}><i></i><span>${CAT[c][0]}</span><b>${nf(v.cat[c])}</b><span class="ar" aria-hidden="true">›</span></button>`).join('')}</div>
+     <div><p class="h3">Como votou até agora</p>
+       ${v.vs+v.vn+v.va?'':'<p class="mute" style="margin:0;font-size:14px">A Câmara não registrou o voto dele no sistema.</p>'}<div class="vote num" ${v.vs+v.vn+v.va?'':'hidden'}><div><b>${nf(v.vs)}</b><span>vezes sim</span></div><div class="n"><b>${nf(v.vn+v.va)}</b><span>${v.va?'não ou abstenção':'vezes não'}</span></div></div>
+       ${v.mesa==='Presidente'&&v.vs+v.vn<3?'<p class="mute" style="font-size:13.5px;margin:8px 0 0">O presidente costuma votar só em caso de desempate.</p>':''}
+       ${v.naos.length?`<p style="margin:10px 0 0"><button class="lnk" type="button" data-n="${i}">Ver quando não votou sim →</button></p>`:''}</div>
+     ${v.url?`<p class="foot"><a href="${esc(v.url)}">Ficha oficial na Câmara, com foto e contato ↗</a></p>`:''}
+   </div></article>`;
+}
+const ORD={nome:(a,b)=>a.ap.localeCompare(b.ap,'pt'),faltas:(a,b)=>(b.F-a.F)||(b.A-a.A),l:(a,b)=>b.cat.l-a.cat.l,h:(a,b)=>b.cat.h-a.cat.h,b:(a,b)=>b.cat.b-a.cat.b,nao:(a,b)=>(b.vn+b.va)-(a.vn+a.va)};
+function render(){
+  const q=norm($('q').value.trim()),p=$('partido').value,o=$('ordem').value;
+  const L=V.filter(v=>(!p||v.part===p)&&(!q||norm(v.ap+' '+v.nome).includes(q))).sort((a,b)=>ORD[o](a,b)||ORD.nome(a,b));
+  $('grid').innerHTML=L.length?L.map(badge).join(''):'<p class="mute">Nenhum vereador com esse nome. Apague a busca ou escolha “Todos”.</p>';
+  $('conta').textContent=L.length===V.length?`Mostrando os ${V.length} vereadores.`:`Mostrando ${L.length} de ${V.length} vereadores.`;
+}
+['q','partido','ordem'].forEach(id=>$(id).addEventListener('input',render));
+$('grid').addEventListener('click',e=>{
+  const p=e.target.closest('.pick'); if(p&&!p.disabled){openCat(p.dataset.c,+p.dataset.v);return}
+  const n=e.target.closest('[data-n]'); if(n)openNaos(+n.dataset.n)});
+render();
+
+/* ---------- método ---------- */
+if(D.sempres)$('ordem').querySelector('[value=faltas]').remove();
+$('m-pres').textContent=D.sempres?'A Câmara não registra no sistema a presença dos vereadores nas sessões deste mandato, ou registrou poucas. Por isso, este site não mostra faltas. Você pode pedir a lista de presença por escrito, pela Lei de Acesso à Informação.':`Conta quem a Câmara registrou como presente em cada sessão. Foram ${D.sess.length} sessões até ${dt(D.ult.replace(/-/g,''))}. ${D.semreg.length} sessões ficaram de fora porque o sistema não registrou a presença de ninguém nelas.${D.semjust?' A Câmara não lançou nenhuma justificativa de ausência no sistema, então não dá para saber o motivo de cada uma.':''}`;
+if(!TEMSAL)$('c-sal').hidden=true; else $('m-sal').innerHTML=`O valor ${D.sal.lei?`foi fixado pela ${D.sal.u?`<a href="${esc(D.sal.u)}">${esc(D.sal.lei)}</a>`:esc(D.sal.lei)}`:"é o que está na lei municipal"}. É o valor bruto, sem descontos. ${esc(D.sal.obs||'')} O contador do topo é uma estimativa: ${V.length} salários por mês, proporcional ao tempo desde a posse, sem 13º nem outros pagamentos.`;
+$('m-vot').textContent=`Só entram as votações em que o sistema registra o voto de cada um: ${nf(D.nvot)} desde a posse. Em ${nf(D.unan)} delas, todos votaram igual.`;
+$('rod').textContent=`Fonte: sistema legislativo da Câmara Municipal de ${C.cidade}-${C.uf} (${C.base.replace('https://','')}). Coleta de ${dt(D.ger.replace(/-/g,''))}.`;
+
+/* ---------- gastos da Câmara ---------- */
+const SOG=C.fonte==='gastos', PLN=C.fonte==='planilha', GA=D.gastos;
+if(GA){
+  const brl=c=>'R$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}), rd=c=>'R$ '+nf(Math.round(c/100));
+  const NM=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], mx=m=>`${NM[+m.slice(5)-1]} de ${m.slice(0,4)}`;
+  $('sec-g').hidden=false; $('c-gas').hidden=false;
+  $('g-sub').textContent=`Tudo o que a Câmara pagou de ${mx(GA.de)} a ${mx(GA.ate)}, segundo o Tribunal de Contas do Estado.`;
+  $('g-tot').textContent=rd(GA.total); $('g-tl').innerHTML=`pagos em ${GA.meses.length} meses. Em média, <b>${rd(GA.total/GA.meses.length)}</b> por mês.`;
+  const top=Math.max(...GA.meses.map(m=>m[1])), cols=$('g-cols');
+  cols.setAttribute('aria-label','Pagamentos da Câmara em cada mês'); cols.innerHTML=GA.meses.map(([m,v],i)=>`<button type="button" data-i="${i}" aria-label="${mx(m)}: ${brl(v)}"><i style="height:${Math.max(2,v/top*100)}%"></i></button>`).join('');
+  const mes=i=>{cols.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('on',j===i));$('g-mes').innerHTML=`<b style="color:var(--ink)">${mx(GA.meses[i][0])}: ${brl(GA.meses[i][1])}</b>. Toque em outra coluna para ver o mês.`};
+  cols.addEventListener('click',e=>{const b=e.target.closest('button');if(b)mes(+b.dataset.i)}); mes(GA.meses.reduce((a,m,i,l)=>m[1]>l[a][1]?i:a,0));
+  const emp=GA.quem.reduce((a,q)=>a+q[2],0), row=(t,v,d)=>v>0?`<div><h3>${t}</h3><p style="margin:0"><b class="num" style="font-size:22px">${rd(v)}</b><br><span class="mute" style="font-size:14px">${d}</span></p></div>`:'';
+  $('g-div').innerHTML=row('Em nome da própria Câmara',GA.propria,'Costuma ser a folha: salários de vereadores e servidores.')+row('Empresas e entidades',emp,`${nf(GA.quem.length)} receberam no período.`)+row('Pessoas físicas',GA.pf,'Somadas, sem mostrar nomes.');
+  const mq=GA.quem.length?GA.quem[0][2]:1, L=$('g-l'); let ver=8;
+  const lista=()=>{const k=norm($('g-q').value.trim()), R=GA.quem.filter(q=>!k||norm(q[0]).includes(k));
+    L.innerHTML=R.slice(0,ver).map(q=>`<li><details><summary><span class="nm">${esc(q[0])}</span><b class="num">${rd(q[2])}</b><span class="br"><i style="width:${Math.max(1,q[2]/mq*100)}%"></i></span></summary><p>CNPJ ${q[1].replace(/(\d\d)(\d{3})(\d{3})(\d{4})(\d\d)/,'$1.$2.$3/$4-$5')}. ${nf(q[3])} ${q[3]===1?'lançamento':'lançamentos'}. ${q[4].map(([m,v])=>`${MES[+m.slice(5)-1]}/${m.slice(2,4)}: ${rd(v)}`).join('; ')}.</p></details></li>`).join('')||'<li><p style="padding-top:12px">Nenhuma empresa com esse nome.</p></li>';
+    if(R.length>ver)L.insertAdjacentHTML('beforeend',`<li style="border:0"><button class="more" type="button" id="g-m">Mostrar mais (${R.length-ver})</button></li>`)};
+  $('g-q').addEventListener('input',()=>{ver=8;lista()}); L.addEventListener('click',e=>{if(e.target.id==='g-m'){ver+=20;lista()}}); lista();
+  $('m-gas').textContent=`São os valores pagos pela Câmara que o município informa ao Tribunal de Contas do Estado de São Paulo, já com os estornos descontados. O Tribunal publica com alguns meses de atraso: aqui vai até ${mx(GA.ate)}.`;
+  if(SOG){
+    $('meter').hidden=false; $('mlab').textContent='Dinheiro público que a Câmara já gastou neste mandato'; $('tick').textContent=rd(GA.total); $('msub').textContent=`Pagamentos de ${mx(GA.de)} a ${mx(GA.ate)}, segundo o Tribunal de Contas`;
+    $('stats').innerHTML=[[rd(GA.total/GA.meses.length),'gastos por mês, em média'],[nf(GA.quem.length),'empresas e entidades pagas'],[rd(GA.total/GA.meses.length/30),'gastos por dia, em média'],[nf(GA.meses.length),'meses conferidos']].map(([a,b])=>`<div class="stat"><b style="font-size:clamp(21px,5vw,27px);line-height:1.2">${a}</b><span>${b}</span></div>`).join('');
+  }
+}
+if(SOG){
+  ['sec-b','sec-r','sec-h','sec-v','c-sal','g-ph'].forEach(i=>$(i).hidden=true); document.querySelectorAll('.ver').forEach(e=>e.hidden=true); $('sec-p').hidden=false;
+  $('lede2').textContent='Para onde vai o dinheiro da Câmara, com nome e valor.'; $('m-sub').textContent='Tudo sai do Tribunal de Contas do Estado de São Paulo. Nada é digitado à mão.';
+  $('livet').textContent=GA?`Gastos até ${MES[+GA.ate.slice(5)-1]} de ${GA.ate.slice(0,4)}`:'Sem dados'; $('upd').textContent=`Última conferência no Tribunal de Contas: ${dt(D.ger.replace(/-/g,''))}. O robô volta lá todo dia.`;
+  $('m-err').textContent='Confira no portal do Tribunal de Contas (transparencia.tce.sp.gov.br). Se o município corrigir o registro, o número daqui muda na atualização seguinte.';
+  $('rod').textContent=`Fonte: Portal da Transparência Municipal do Tribunal de Contas do Estado de São Paulo. Coleta de ${dt(D.ger.replace(/-/g,''))}.`;
+  $('p-t').value=`À Câmara Municipal de ${C.cidade}/${C.uf}\n\nEu, SEU NOME COMPLETO, com base na Lei 12.527/2011, peço, desde 1º de janeiro de ${D.posse.slice(0,4)}:\n\n1. Lista dos vereadores, com nome, partido e datas de início e fim do mandato.\n2. Lista de projetos, indicações, requerimentos e moções, com tipo, número, ano, data, autor, texto e situação.\n3. Lista de presença de cada sessão, com data, nome da sessão, nome do vereador e se estava presente, ausente ou com falta justificada.\n\nPeço cada lista em uma planilha separada (.xlsx ou .csv), no e-mail SEU E-MAIL.\n\nSe a informação já estiver publicada nesse formato, peço o link exato.`;
+  $('p-c').onclick=async e=>{try{await navigator.clipboard.writeText($('p-t').value);e.target.textContent='Copiado'}catch(_){$('p-t').focus();$('p-t').select();e.target.textContent='Selecionado: copie com o dedo'}};
+}
+if(PLN){
+  const q=dt(D.ger.replace(/-/g,''));
+  $('livet').textContent='Dados enviados pela Câmara'; $('upd').textContent=`Planilhas enviadas pela Câmara. A proposta mais recente é de ${D.enviado?dt(D.enviado):'data não informada'}.`;
+  $('m-sub').textContent='As propostas e as presenças vêm de planilhas que a própria Câmara enviou, pela Lei de Acesso à Informação.'; $('c-vot').hidden=true;
+  $('m-err').textContent='Compare com o documento na Câmara. Se ela corrigir a planilha, o site muda quando o novo arquivo entrar.';
+  if(D.sempres)$('m-pres').textContent='A Câmara ainda não enviou a lista de presença, ou enviou poucas sessões. Por isso, este site não mostra faltas.';
+  $('rod').textContent=`Fonte: planilhas da Câmara Municipal de ${C.cidade}-${C.uf}${GA?' e Tribunal de Contas do Estado de São Paulo':''}. Site montado em ${q}.`;
+}
+</script>
+</body>
+</html>
