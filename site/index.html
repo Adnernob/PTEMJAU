@@ -498,7 +498,7 @@ STATS.forEach(([k,n],i)=>countUp($('st'+i),n));
 const POSSE=new Date(D.posse+'T00:00:00-03:00').getTime(), POR_MS=V.length*D.sal.v*12/(365.25*864e5);
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 function tick(){ $('tick').textContent=brl.format((Date.now()-POSSE)*POR_MS) }
-if(TEMSAL){$('meter').hidden=false;$('mlab').textContent=`Salário pago aos ${V.length} vereadores desde a posse`;$('msub').textContent=`e subindo agora · estimativa: ${V.length} salários de R$ ${nf(D.sal.v)} por mês`;tick(); if(!reduce)setInterval(tick,120)}
+if(TEMSAL){$('meter').hidden=false;$('mlab').textContent=`Estimativa do subsídio padrão dos ${V.length} vereadores desde o início da legislatura`;$('msub').textContent=`referência: ${V.length} subsídios padrão de R$ ${nf(D.sal.v)} por mês, sem adicional da presidência`;tick(); if(!reduce)setInterval(tick,120)}
 const GER=new Date(D.gerh);
 function ago(){ const m=Math.max(0,Math.round((Date.now()-GER.getTime())/6e4));
   const q=m<2?'agora mesmo':m<60?`há ${m} minutos`:m<120?'há 1 hora':m<1440?`há ${Math.floor(m/60)} horas`:m<2880?'ontem':`há ${Math.floor(m/1440)} dias`;
@@ -594,7 +594,7 @@ function badge(v){
      <div class="tags"><span class="pill">${esc(v.part)}</span>${v.mesa?`<span class="pill r">${esc(v.mesa)} da Câmara</span>`:''}${v.ini>D.posse?`<span class="pill r">No cargo desde ${dt(v.ini.replace(/-/g,''))}</span>`:''}</div></div>
    <div class="bb">
      ${D.sempres?'':t?`<div class="pres">${ring(v)}<p><b class="num">${v.P} de ${t}</b> sessões até agora<small class="num">${v.A} ${v.A===1?'justificada':'justificadas'} · <b class="${v.F?'bad':''}">${v.F} ${v.F===1?'ausência':'ausências'} sem justificativa no sistema</b></small></p></div>`:'<p class="mute" style="margin:0;font-size:14px">Ainda sem sessões registradas no mandato dele.</p>'}
-     ${TEMSAL||v.votos?`<div class="mini num">${TEMSAL?`<div><b>R$ ${nf(D.sal.v)}</b><span>salário por mês</span></div>`:''}${v.votos?`<div><b>${nf(v.votos)}</b><span>votos na eleição</span></div>`:''}</div>`:''}
+     ${TEMSAL||v.votos?`<div class="mini num">${TEMSAL?`<div><b>R$ ${nf(D.sal.v)}</b><span>subsídio padrão mensal</span></div>`:''}${v.votos?`<div><b>${nf(v.votos)}</b><span>votos na eleição</span></div>`:''}</div>`:''}
      <div><p class="h3">O que propôs até agora</p>
        <div class="bar5" aria-hidden="true">${ORDER.map(c=>v.cat[c]?`<i class="k-${c}" style="flex:${v.cat[c]} 1 0"></i>`:'').join('')}</div>
        ${ORDER.map(c=>`<button class="pick k-${c} num" type="button" data-v="${i}" data-c="${c}" ${v.cat[c]?'':'disabled'}><i></i><span>${CAT[c][0]}</span><b>${nf(v.cat[c])}</b><span class="ar" aria-hidden="true">›</span></button>`).join('')}</div>
@@ -621,7 +621,7 @@ render();
 /* ---------- método ---------- */
 if(D.sempres)$('ordem').querySelector('[value=faltas]').remove();
 $('m-pres').textContent=D.sempres?'A Câmara não registra no sistema a presença dos vereadores nas sessões deste mandato, ou registrou poucas. Por isso, este site não mostra faltas. Você pode pedir a lista de presença por escrito, pela Lei de Acesso à Informação.':`Conta quem a Câmara registrou como presente em cada sessão. Foram ${D.sess.length} sessões até ${dt(D.ult.replace(/-/g,''))}. ${D.semreg.length} sessões ficaram de fora porque o sistema não registrou a presença de ninguém nelas.${D.semjust?' A Câmara não lançou nenhuma justificativa de ausência no sistema, então não dá para saber o motivo de cada uma.':''}`;
-if(!TEMSAL)$('c-sal').hidden=true; else $('m-sal').innerHTML=`O valor ${D.sal.lei?`foi fixado pela ${D.sal.u?`<a href="${esc(D.sal.u)}">${esc(D.sal.lei)}</a>`:esc(D.sal.lei)}`:"é o que está na lei municipal"}. É o valor bruto, sem descontos. ${esc(D.sal.obs||'')} O contador do topo é uma estimativa: ${V.length} salários por mês, proporcional ao tempo desde a posse, sem 13º nem outros pagamentos.`;
+if(!TEMSAL)$('c-sal').hidden=true; else $('m-sal').innerHTML=`O valor ${D.sal.lei?`foi divulgado em ${D.sal.u?`<a href="${esc(D.sal.u)}">${esc(D.sal.lei)}</a>`:esc(D.sal.lei)}`:"é o que está na lei municipal"}. É o valor bruto, sem descontos. ${esc(D.sal.obs||'')} O contador é uma estimativa pelo subsídio padrão, proporcional ao tempo desde o início da legislatura, sem diferença da presidência, 13º ou outros pagamentos; não representa pagamentos efetivamente realizados.`;
 $('m-vot').textContent=`Só entram as votações em que o sistema registra o voto de cada um: ${nf(D.nvot)} desde a posse. Em ${nf(D.unan)} delas, todos votaram igual.`;
 $('rod').textContent=`Fonte: sistema legislativo da Câmara Municipal de ${C.cidade}-${C.uf} (${C.base.replace('https://','')}). Coleta de ${dt(D.ger.replace(/-/g,''))}.`;
 
