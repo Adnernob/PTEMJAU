@@ -203,18 +203,31 @@ def monthly_delta(current,previous):
     return out
 
 
+def finance_json(params):
+    request=Request(FINANCE+'?'+urlencode(params),headers={'User-Agent':AGENT})
+    for attempt in range(3):
+        try:
+            with urlopen(request,timeout=60) as result:
+                return json.loads(result.read().decode('utf-8-sig'))
+        except HTTPError as e:
+            if e.code not in (500,502,503,504) or attempt==2:
+                raise
+            delay=30*(attempt+1)
+            print(f'  Fiorilli HTTP {e.code}: nova tentativa em {delay}s',flush=True)
+            e.close()
+            time.sleep(delay)
+
+
 def paid_at(year,month,day):
     params=dict(ConectarExercicio=year,Listagem='DespesasGerais',DiaInicioPeriodo='01',MesInicialPeriodo='01',DiaFinalPeriodo=f'{day:02}',MesFinalPeriodo=f'{month:02}',Ano=year,Empresa=1,MostrarFornecedor='True',MostraDadosConsolidado='False',UFParaFiltroCOVID='',MostrarCNPJFornecedor='True',ApenasIDEmpenho='False')
-    with urlopen(Request(FINANCE+'?'+urlencode(params),headers={'User-Agent':AGENT}),timeout=60) as result:
-        rows=json.loads(result.read().decode('utf-8-sig'))
+    rows=finance_json(params)
     if not rows:raise RuntimeError(f'Portal financeiro vazio em {year}-{month:02}')
     return aggregate_paid(rows)
 
 
 def official_paid_at(year,month,day):
     params=dict(ConectarExercicio=year,Listagem='DespesasPorOrgao',DiaInicioPeriodo='01',MesInicialPeriodo='01',DiaFinalPeriodo=f'{day:02}',MesFinalPeriodo=f'{month:02}',Ano=year,Empresa=1,MostraDadosConsolidado='False')
-    with urlopen(Request(FINANCE+'?'+urlencode(params),headers={'User-Agent':AGENT}),timeout=60) as result:
-        rows=json.loads(result.read().decode('utf-8-sig'))
+    rows=finance_json(params)
     if not rows or any(norm(r['DESCRICAO'])!='camara municipal' or str(r['EMPRESA'])!='1' for r in rows):
         raise ValueError('Resumo financeiro oficial inesperado')
     return sum(cents(r['PAGO']) for r in rows)

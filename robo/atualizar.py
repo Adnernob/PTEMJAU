@@ -18,7 +18,8 @@ from zoneinfo import ZoneInfo
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(RAIZ, "site")
-CFG = json.load(open(os.path.join(RAIZ, "cidade.json"), encoding="utf-8"))
+with open(os.path.join(RAIZ, "cidade.json"), encoding="utf-8") as f:
+    CFG = json.load(f)
 BASE = (CFG.get("endereco_do_sistema") or "").rstrip("/")
 if not CFG.get("endereco_do_site"):  # sem domínio próprio: usa o endereço gratuito do GitHub
     _dono, _, _repo = os.environ.get("GITHUB_REPOSITORY", "/").partition("/")
@@ -757,16 +758,31 @@ def conferir(D, novo):
                  "\nSe a Câmara apagou esses dados de verdade: Actions > Atualizar o site > Run workflow, marcando \"aceitar queda\".")
 
 
-if __name__ == "__main__":
-    print(f"Lendo {BASE or CFG['cidade']}", flush=True)
+def coletar_montar():
+    # Nesta fonte, pagamentos validados sao obrigatorios. Evita duas horas de
+    # consultas legislativas quando o portal financeiro esta indisponivel.
+    financeiro_primeiro = CFG.get("fonte_legislativa") == "jlsoft" and "--amostra-jlsoft" not in sys.argv
+    financeiro = gastos() if financeiro_primeiro else None
+    if financeiro_primeiro and not financeiro:
+        raise RuntimeError("A fonte oficial de pagamentos nao foi validada")
     dados = coletar()
     D, resumo = montar(dados) if dados else montar_gastos()
+    if not financeiro_primeiro:
+        try:
+            financeiro = gastos()
+        except RuntimeError as e:
+            print(f"  gastos: {e}", flush=True)
+    D["gastos"] = financeiro
+    resumo["gastos_ate"] = financeiro["ate"] if financeiro else ""
+    return D, resumo
+
+
+if __name__ == "__main__":
+    print(f"Lendo {BASE or CFG['cidade']}", flush=True)
     try:
-        D["gastos"] = gastos()
+        D, resumo = coletar_montar()
     except RuntimeError as e:
-        D["gastos"] = None
-        print(f"  gastos: {e}", flush=True)
-    resumo["gastos_ate"] = D["gastos"]["ate"] if D["gastos"] else ""
+        sys.exit(f"COLETA REJEITADA, site mantido como estava: {e}")
     print(resumo)
     if FONTE != "gastos":
         nota(resumo)
