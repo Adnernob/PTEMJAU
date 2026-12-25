@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTemJau | Prévia do layout</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Plano: papel branco, tinta quase preta e cinco cores com função fixa, uma por tipo de proposta.
+     A cor nunca é enfeite: azul = pedido no bairro, laranja = cobrança, rosa = homenagem, verde = lei, cinza = outros.
+     Cartões arredondados com sombra leve; cada proposta vira um cartão com ícone do assunto. Sempre claro. */
+  --paper:#ffffff; --ink:#0f1720; --mute:#5b6875; --hair:#e6eaee; --soft:#f5f7f9;
+  --b:#1d5fe0; --b-t:#eaf1ff; --c:#d9580b; --c-t:#fff1e6; --h:#cf2573; --h-t:#ffeaf3; --l:#0a8a5f; --l-t:#e4f7ef; --o:#5b6875; --o-t:#eef1f4;
+  --red:#ff3131; --ok:#0a8a5f; --warn:#c98a12; --bad:#d23a2e;
+  --shadow:0 1px 2px rgba(15,23,32,.05),0 8px 24px -12px rgba(15,23,32,.14);
+  --display:"Bricolage Grotesque","Public Sans",system-ui,sans-serif;
+  --body:"Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+a{color:var(--b);text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2.5px solid var(--b);outline-offset:2px;border-radius:8px}
+svg{display:block}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+.num{font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)}
+.k-b{--k:var(--b);--kt:var(--b-t)}.k-c{--k:var(--c);--kt:var(--c-t)}.k-h{--k:var(--h);--kt:var(--h-t)}.k-l{--k:var(--l);--kt:var(--l-t)}.k-o{--k:var(--o);--kt:var(--o-t)}
+
+/* topo */
+.top{padding:26px 0 6px}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--mute);background:var(--soft);border-radius:999px;padding:5px 12px}
+.tag i{width:7px;height:7px;border-radius:50%;background:var(--l)}
+h1{margin:18px 0 14px}
+h1 img{width:min(100%,420px);height:auto}
+h1 .wm{display:inline-block;font-family:var(--display);font-weight:800;font-size:clamp(52px,14vw,104px);line-height:.88;letter-spacing:-.045em;text-transform:uppercase}
+h1 .wm em{font-style:normal;color:var(--red)}
+.live{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);background:var(--soft);border-radius:999px;padding:6px 12px}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(255,49,49,.6);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(255,49,49,0)}100%{box-shadow:0 0 0 0 rgba(255,49,49,0)}}
+.meter{background:var(--ink);color:#fff;border-radius:22px;padding:18px 20px 16px;margin:0 0 10px;max-width:720px}
+.meter[hidden]{display:none}
+.meter .ml{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffb3b3}
+.meter .mv{display:block;font-family:var(--display);font-weight:800;font-size:clamp(34px,10.5vw,68px);line-height:1.05;letter-spacing:-.03em;margin:4px 0 6px;white-space:nowrap}
+.meter .ms{display:block;font-size:12.5px;color:#b9c3cc;line-height:1.35}
+.now{color:var(--mute);font-weight:400}
+.lede{font-size:clamp(18px,2.4vw,21px);max-width:36ch;margin:0 0 18px;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:720px}
+@media (min-width:620px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--soft);border-radius:14px;padding:12px 12px 10px}
+.stat b{font-family:var(--display);font-weight:800;font-size:clamp(30px,8vw,40px);line-height:1;display:block;letter-spacing:-.02em}
+.stat b.k{color:var(--k)}
+.stat span{font-size:12.5px;color:var(--mute);line-height:1.25;display:block;margin-top:4px}
+.upd{font-size:13px;color:var(--mute);margin:14px 0 0}
+
+section{padding:40px 0 8px}
+.eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+h2{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,42px);line-height:1.02;letter-spacing:-.025em;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px;max-width:58ch;font-size:15.5px}
+
+/* busca do bairro */
+.search{position:relative}
+.search svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--mute)}
+.search input{font:inherit;font-size:17px;width:100%;border:2px solid var(--ink);border-radius:16px;padding:16px 16px 16px 48px;background:var(--paper);color:var(--ink);box-shadow:var(--shadow)}
+.search input::placeholder{color:#8b97a3}
+.chips{display:flex;gap:8px;margin:12px -18px 0;padding:2px 18px 6px;list-style:none;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;border:1px solid var(--hair);background:var(--paper);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600}
+.chip:hover{border-color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip small{font-weight:400;opacity:.7;margin-left:4px}
+
+.panel{border:1px solid var(--hair);border-radius:22px;padding:20px;margin-top:16px;box-shadow:var(--shadow);background:var(--paper)}
+.ph{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.big{font-family:var(--display);font-weight:800;font-size:clamp(52px,13vw,76px);line-height:.9;letter-spacing:-.03em;color:var(--b)}
+.ph p{margin:0;font-size:16px;max-width:22ch}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:22px 30px;margin-top:20px}
+.two h3,.h3{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 10px}
+.rank{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.rank li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;font-size:15px}
+.rank .nm{font-weight:600;line-height:1.2}
+.rank .br{grid-column:2/4;height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:-4px}
+.rank .br i{display:block;height:100%;background:var(--b);border-radius:3px}
+.rank b{font-family:var(--display);font-weight:800;font-size:18px}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;flex:none;object-fit:cover;background:var(--soft)}
+.tapb{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.reps{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.rp{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;border:1px solid var(--hair);background:var(--paper);border-radius:20px;padding:16px;box-shadow:var(--shadow);align-items:center}
+.rp:hover{border-color:var(--ink)}
+.rp .rn{grid-row:1/3;font-family:var(--display);font-weight:800;font-size:44px;line-height:.9;letter-spacing:-.03em;color:var(--red);text-align:center;min-width:64px}
+.rp .rn small{display:block;font-family:var(--body);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+.rp .rr{font-weight:700;font-size:16.5px;line-height:1.2}
+.rp .rb{font-size:13.5px;color:var(--mute)}
+.rp .rm{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--mute);margin-top:8px}
+.rp .rm .lab{background:var(--b-t);color:var(--b)}
+.cob{background:var(--paper);border:2px solid var(--ink);border-radius:20px;padding:16px;margin:0 0 16px;display:flex;flex-direction:column;gap:12px}
+.cob h3{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.015em;margin:0;line-height:1.1}
+.cob p{margin:0;font-size:14.5px;color:var(--mute)}
+.cob textarea{font:inherit;font-size:15px;line-height:1.45;width:100%;min-height:150px;border:1px solid var(--hair);border-radius:12px;padding:12px;background:var(--soft);color:var(--ink);resize:vertical}
+.cob .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 14px;font-weight:700;font-size:15px;text-decoration:none;background:var(--ink);color:#fff;text-align:center}
+.btn.wa{background:#128c4a}.btn.gh{background:var(--soft);color:var(--ink)}
+.btn:hover{filter:brightness(1.12)}
+.cob .ct{font-size:13.5px;color:var(--mute);overflow-wrap:anywhere}
+.cob .ct b{color:var(--ink)}
+.themes{display:flex;flex-direction:column;gap:9px;margin:0;padding:0;list-style:none}
+.themes li{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;font-size:15px}
+.themes .ti{width:30px;height:30px;border-radius:9px;background:var(--b-t);color:var(--b);display:flex;align-items:center;justify-content:center}
+.themes b{font-weight:700}
+
+/* cartões de proposta */
+.items{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.it{display:grid;grid-template-columns:42px 1fr;gap:12px;border:1px solid var(--hair);border-radius:16px;padding:14px;background:var(--paper)}
+.it .ic{width:42px;height:42px;border-radius:12px;background:var(--kt);color:var(--k);display:flex;align-items:center;justify-content:center}
+.it .tx{margin:0;font-size:15.5px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.it .mt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--mute)}
+.lab{background:var(--kt);color:var(--k);border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px}
+.stt{border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px;background:var(--o-t);color:var(--o)}
+.stt.ok{background:var(--l-t);color:var(--ok)}.stt.no{background:#fdecea;color:var(--bad)}
+.it .ft{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;margin-top:10px;font-size:13px}
+.who{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.who .av{width:22px;height:22px;font-size:9.5px}
+.who span.n{font-weight:600}
+.ext{font-weight:600;text-decoration:none;white-space:nowrap}
+.ext:hover{text-decoration:underline}
+.more{margin-top:14px;border:0;background:var(--ink);color:#fff;border-radius:14px;padding:14px 16px;font-weight:700;width:100%}
+.more:hover{background:#26323e}
+
+/* homenagem ou trabalho */
+.split{display:flex;height:16px;border-radius:8px;overflow:hidden;gap:3px;margin:0 0 16px}
+.split i{display:block;background:var(--k);min-width:5px}
+.cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.cat{display:grid;grid-template-columns:48px 1fr;gap:6px 14px;text-align:left;background:var(--kt);border:0;border-radius:20px;padding:18px;align-content:start;transition:transform .15s}
+.cat:hover{transform:translateY(-2px)}
+.cat .ci{width:48px;height:48px;border-radius:14px;background:var(--paper);color:var(--k);display:flex;align-items:center;justify-content:center;grid-row:1/3}
+.cat .cv{font-family:var(--display);font-weight:800;font-size:38px;line-height:1;letter-spacing:-.02em;color:var(--k)}
+.cat .cn{font-weight:700;font-size:16px;line-height:1.2}
+.cat .cd{grid-column:1/-1;font-size:14px;color:var(--ink);opacity:.78;margin-top:6px}
+.cat .go{grid-column:1/-1;font-size:14px;font-weight:700;color:var(--k);margin-top:4px}
+
+/* crachás */
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0 0 10px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--mute);font-weight:600}
+.field input,.field select{font:inherit;font-size:16px;font-weight:400;color:var(--ink);background:var(--soft);border:1px solid transparent;border-radius:12px;padding:12px 14px;width:100%}
+.field input:focus,.field select:focus{background:var(--paper);border-color:var(--ink)}
+#conta{font-size:13.5px;color:var(--mute);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:20px}
+.badge{border:1px solid var(--hair);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);box-shadow:var(--shadow);min-width:0}
+.bh{background:var(--tint);padding:12px 18px 16px;position:relative}
+.slot{width:56px;height:10px;background:var(--paper);border-radius:999px;margin:0 auto 14px;box-shadow:inset 0 1px 2px rgba(0,0,0,.18)}
+.idr{display:grid;grid-template-columns:84px 1fr;gap:16px;align-items:center}
+.pho{width:84px;height:84px;border-radius:50%;background:var(--paper);color:var(--deep);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:28px;letter-spacing:-.02em;box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--deep);object-fit:cover}
+.idr h3{font-family:var(--display);font-weight:800;font-size:26px;line-height:1;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere;text-wrap:balance}
+.civil{font-size:12.5px;color:var(--ink);opacity:.7;margin:4px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.pill{background:var(--ink);color:#fff;border-radius:6px;padding:2px 8px;font-weight:700;font-size:12px}
+.pill.r{background:var(--paper);color:var(--ink)}
+.bb{padding:16px 18px 18px;display:flex;flex-direction:column;gap:16px}
+.pres{display:grid;grid-template-columns:76px 1fr;gap:14px;align-items:center}
+.ring{position:relative;width:76px;height:76px}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:20px}
+.pres p{margin:0;font-size:15px;line-height:1.35}
+.pres small{display:block;font-size:13.5px;color:var(--mute);margin-top:3px}
+.pres small b.bad{color:var(--bad)}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini div{background:var(--soft);border-radius:12px;padding:10px 12px}
+.mini b{font-family:var(--display);font-weight:800;font-size:19px;display:block;line-height:1.1}
+.mini span{font-size:12.5px;color:var(--mute)}
+.bar5{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:2px;margin:0 0 6px}
+.bar5 i{display:block;background:var(--k);min-width:3px}
+.pick{display:grid;grid-template-columns:10px 1fr auto 14px;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:8px 6px;font-size:15px}
+.pick i{width:10px;height:10px;border-radius:3px;background:var(--k)}
+.pick b{font-weight:700}
+.pick .ar{color:var(--k);font-weight:700}
+.pick:hover{background:var(--kt)}
+.pick[disabled]{cursor:default;color:var(--mute);background:none}
+.pick[disabled] .ar{visibility:hidden}
+.vote{display:flex;gap:8px}.vote[hidden]{display:none}
+.vote div{flex:1;border-radius:12px;padding:10px 12px;background:var(--l-t)}
+.vote div.n{background:#fdecea}
+.vote b{font-family:var(--display);font-weight:800;font-size:22px;display:block;line-height:1}
+.vote span{font-size:12.5px}
+.lnk{background:none;border:0;padding:0;color:var(--b);font-weight:600;font-size:14.5px;text-align:left}
+.lnk:hover{text-decoration:underline}
+.foot{font-size:14px;margin:0;border-top:1px solid var(--hair);padding-top:12px}
+.foot a{font-weight:600;text-decoration:none}
+
+/* painel */
+.veil{position:fixed;inset:0;background:rgba(15,23,32,.45);z-index:9;display:none}
+.veil.on{display:block}
+.sheet{position:fixed;z-index:10;background:var(--paper);display:none;flex-direction:column;inset:0}
+.sheet.on{display:flex}
+@media (min-width:820px){.sheet{inset:4vh auto 4vh 50%;width:760px;transform:translateX(-50%);border-radius:24px;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.4)}}
+.sh-top{background:var(--kt);padding:18px 18px 14px;display:grid;grid-template-columns:46px 1fr auto;gap:12px;align-items:center}
+.sh-ic{width:46px;height:46px;border-radius:14px;background:var(--paper);color:var(--k);display:flex;align-items:center;justify-content:center}
+.sh-top h2{font-size:23px;margin:0;line-height:1.05}
+.sh-top p{margin:3px 0 0;font-size:13.5px;color:var(--ink);opacity:.75}
+.x{width:42px;height:42px;border-radius:50%;border:0;background:var(--paper);display:flex;align-items:center;justify-content:center}
+.sh-f{padding:10px 18px 2px;border-bottom:1px solid var(--hair)}
+.sh-f .chips{margin-top:0}
+.sh-body{overflow:auto;padding:16px 18px 40px;flex:1;background:var(--soft)}
+
+.cols{display:flex;align-items:flex-end;gap:3px;height:150px;margin-top:18px}
+.cols button{flex:1;min-width:0;border:0;padding:0;height:100%;background:none;display:flex;align-items:flex-end;cursor:pointer}
+.cols i{display:block;width:100%;background:var(--ink);border-radius:4px 4px 0 0}
+.cols button:hover i,.cols button.on i{background:var(--red)}
+.pg{list-style:none;margin:14px 0 0;padding:0}
+.pg li{border-top:1px solid var(--hair)}
+.pg details{padding:0}.pg summary{list-style:none;cursor:pointer;padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:baseline}
+.pg summary::-webkit-details-marker{display:none}
+.pg .nm{font-weight:600;overflow-wrap:anywhere}.pg .br{grid-column:1/-1;height:6px;border-radius:6px;background:var(--soft)}.pg .br i{display:block;height:100%;border-radius:6px;background:var(--ink)}
+.pg p{margin:0 0 12px;font-size:14px;color:var(--mute)}
+#p-t{font:inherit;font-weight:400;font-size:15px;line-height:1.5;width:100%;border:1px solid var(--hair);border-radius:14px;padding:14px;background:var(--soft);color:var(--ink);resize:vertical}
+
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.how div{background:var(--soft);border-radius:16px;padding:16px}
+.how h3{font-size:15px;margin:0 0 4px}
+.how p{font-size:14.5px;color:var(--mute);margin:0}
+footer{padding:26px 0 50px;color:var(--mute);font-size:13.5px;margin-top:36px;border-top:1px solid var(--hair)}
+footer p{margin:0 0 6px;max-width:70ch}
+@media (prefers-reduced-motion:reduce){.cat{transition:none}.live i{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<div class="live" style="background:#fff1e6"><span>PRÉVIA DO LAYOUT • SEM DADOS OFICIAIS</span></div>
+<h1 id="marca">PTemJau</h1>
+<p class="lede"><b>O raio-X da Câmara de Jaú.</b> O que cada vereador fez desde a posse, contado todo dia.</p>
+<div class="panel" role="status"><b>Publicação oficial em preparação</b><p class="mute" style="margin:6px 0 0">Esta é somente uma demonstração visual. Os dados serão publicados após a coleta e a validação das fontes oficiais. Nenhum valor, nome, estatística ou classificação está sendo apresentado.</p></div>
+<div class="meter" style="margin-top:18px"><span class="ml">Subsídios dos vereadores desde a posse</span><b class="mv num">—</b><span class="ms">Aguardando dados oficiais e referência vigente.</span></div>
+<div class="stats num">
+<div class="stat"><b>—</b><span>vereadores</span></div><div class="stat"><b>—</b><span>propostas</span></div>
+<div class="stat"><b>—</b><span>pedidos para os bairros</span></div><div class="stat"><b>—</b><span>homenagens</span></div>
+</div>
+<p class="upd">Aguardando a primeira publicação validada.</p>
+</header>
+<section aria-labelledby="h-b"><span class="eye">Comece por aqui</span><h2 id="h-b">O que pediram pelo seu bairro?</h2><p class="sub">Pesquise por bairro ou rua quando as propostas estiverem disponíveis.</p>
+<label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" placeholder="Digite seu bairro ou sua rua" disabled aria-label="Busca disponível após a publicação"></label>
+<div class="panel"><b>Aguardando propostas oficiais</b><p class="mute">Os detalhes e a pesquisa serão liberados com a publicação dos dados.</p></div></section>
+<section aria-labelledby="h-r"><span class="eye">Só aqui</span><h2 id="h-r">O problema que não some</h2><p class="sub">Veja os pedidos repetidos para uma mesma rua. Um pedido repetido não prova que a Prefeitura ignorou a solicitação.</p><div class="reps"><div class="panel"><b>Pedidos recorrentes</b><p class="mute">Aguardando dados oficiais</p></div></div></section>
+<section aria-labelledby="h-h"><span class="eye">O trabalho da Câmara</span><h2 id="h-h">Homenagem ou trabalho?</h2><p class="sub">As propostas serão organizadas por tipo, com os textos oficiais disponíveis para consulta.</p><div class="cats">
+<div class="cat k-b" style="--k:var(--b);--kt:var(--b-t)"><span class="ci">▤</span><span class="cv">—</span><span class="cn">Pedidos para os bairros</span><span class="cd">Aguardando dados oficiais</span></div>
+<div class="cat k-c" style="--k:var(--c);--kt:var(--c-t)"><span class="ci">▤</span><span class="cv">—</span><span class="cn">Cobranças e fiscalização</span><span class="cd">Aguardando dados oficiais</span></div>
+<div class="cat k-h" style="--k:var(--h);--kt:var(--h-t)"><span class="ci">◇</span><span class="cv">—</span><span class="cn">Homenagens</span><span class="cd">Aguardando dados oficiais</span></div>
+<div class="cat k-l" style="--k:var(--l);--kt:var(--l-t)"><span class="ci">▤</span><span class="cv">—</span><span class="cn">Propostas de lei</span><span class="cd">Aguardando dados oficiais</span></div>
+<div class="cat k-o" style="--k:var(--o);--kt:var(--o-t)"><span class="ci">⋯</span><span class="cv">—</span><span class="cn">Outros</span><span class="cd">Aguardando dados oficiais</span></div></div></section>
+<section aria-labelledby="h-g"><span class="eye">O dinheiro da Câmara</span><h2 id="h-g">Para onde foi o dinheiro</h2><p class="sub">Pagamentos da Câmara Municipal, provenientes do Portal da Transparência.</p><div class="panel"><div class="ph"><span class="big num" style="font-size:clamp(34px,9vw,64px)">—</span><p>Aguardando dados financeiros validados</p></div><div class="two" style="margin-top:22px"><div><h3>Pagamentos por mês</h3><p class="mute">Não disponíveis nesta prévia.</p></div><div><h3>Destino dos recursos</h3><p class="mute">Não disponível nesta prévia.</p></div></div><p class="h3" style="margin-top:26px">Empresas e entidades que mais receberam</p><label class="field">Procurar pelo nome<input type="search" disabled placeholder="Digite parte do nome"></label><p class="mute">A lista será disponibilizada após conferência dos valores.</p></div></section>
+<section aria-labelledby="h-v"><span class="eye">Um por um</span><h2 id="h-v">Os vereadores</h2><p class="sub">Visualize como será cada ficha individual. Nenhum perfil real está publicado nesta prévia.</p><div class="tools"><label class="field">Buscar por nome<input type="search" disabled placeholder="Digite o nome"></label><label class="field">Partido<select disabled><option>Todos</option></select></label><label class="field">Ordenar por<select disabled><option>Nome (A-Z)</option></select></label></div>
+<div class="grid"><article class="badge" style="--tint:#eaf1ff;--deep:#1d5fe0"><div class="bh"><div class="slot" aria-hidden="true"></div><div class="idr"><div class="pho" aria-hidden="true">?</div><div><h3>Ficha demonstrativa</h3><p class="civil">Sem identificação de pessoa</p></div></div><div class="tags"><span class="pill">Partido a confirmar</span></div></div>
+<div class="bb"><div class="mini num"><div><b>—</b><span>subsídio padrão mensal</span></div></div><div><p class="h3">O que propôs até agora</p>
+<button class="pick k-b num" disabled><i></i><span>Pedidos para os bairros</span><b>—</b></button><button class="pick k-c num" disabled><i></i><span>Cobranças</span><b>—</b></button><button class="pick k-h num" disabled><i></i><span>Homenagens</span><b>—</b></button><button class="pick k-l num" disabled><i></i><span>Propostas de lei</span><b>—</b></button><button class="pick k-o num" disabled><i></i><span>Outros</span><b>—</b></button></div><p class="mute">Presenças e votações nominais não verificadas. Nenhuma conclusão sobre faltas ou votos.</p></div></article></div></section>
+<section aria-labelledby="h-c"><span class="eye">Transparência</span><h2 id="h-c">De onde vêm os números</h2><p class="sub">As informações serão obtidas nas fontes oficiais e publicadas somente após conferência.</p><div class="how"><div><h3>Propostas</h3><p><a href="https://portallegislativo.jlsoft.com.br/wpHome.aspx?Propositura,24=">Portal legislativo JLSoft</a></p></div><div><h3>Gastos</h3><p>Portal da Transparência da Câmara (Fiorilli)</p></div><div><h3>Presenças e votos</h3><p>Não serão apresentados sem fonte nominal verificável.</p></div></div></section>
+<footer><p>PTemJau • Radar da Câmara Municipal de Jaú</p><p>Prévia do layout. Nenhum dado oficial publicado. A versão definitiva substituirá esta página após a validação da coleta.</p></footer>
+</div></body></html>

@@ -1,0 +1,52 @@
+name: Publicar previa sem dados
+
+on:
+  push:
+    branches: [main]
+    paths: ["preview/index.html", ".github/workflows/preview.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Impedir substituicao de dados oficiais
+        id: guard
+        shell: bash
+        run: |
+          if [[ -e site/dados.js || -e site/resumo.json ]]; then
+            echo "preview=false" >> "$GITHUB_OUTPUT"
+            echo "Dados existentes; nao substituir."
+          else
+            echo "preview=true" >> "$GITHUB_OUTPUT"
+            test -s preview/index.html
+            test "$(find preview -type f | wc -l)" -eq 1
+            grep -qi 'sem dados oficiais' preview/index.html
+            ! grep -Eiq '<script|window\.RX|dados\.js' preview/index.html
+          fi
+      - uses: actions/configure-pages@v6
+        if: steps.guard.outputs.preview == 'true'
+      - uses: actions/upload-pages-artifact@v5
+        if: steps.guard.outputs.preview == 'true'
+        with:
+          path: preview
+      - id: deploy
+        uses: actions/deploy-pages@v5
+        if: steps.guard.outputs.preview == 'true'
