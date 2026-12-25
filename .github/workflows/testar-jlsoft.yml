@@ -1,0 +1,21 @@
+name: Testar coleta JLSoft (sem publicar)
+on:
+  push:
+    branches: [jlsoft-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow openpyxl playwright==1.66.1
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s tests -v
+      - name: Coleta integral e validação (sem publicar)
+        run: python -u robo/atualizar.py --testar

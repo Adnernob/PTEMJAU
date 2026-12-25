@@ -573,7 +573,7 @@ bairro('');
 
 /* ---------- homenagem ou trabalho ---------- */
 const tot=ORDER.reduce((s,c)=>s+(D.catot[c]||0),0);
-$('hsub').textContent=`Os ${V.length} vereadores juntos apresentaram ${nf(tot)} propostas até agora.${D.fora.prefeitura?` No mesmo período, a Prefeitura mandou ${nf(D.fora.prefeitura)}.`:''} Toque em um grupo para ler cada uma.`;
+$('hsub').textContent=`${C.fonte==='jlsoft'?`A coleta identificou ${nf(tot)} propostas atribuídas aos ${V.length} vereadores da composição atual.`:`Os ${V.length} vereadores juntos apresentaram ${nf(tot)} propostas até agora.`}${D.fora.prefeitura?` No mesmo período, a Prefeitura mandou ${nf(D.fora.prefeitura)}.`:''} Toque em um grupo para ler cada uma.`;
 $('split').innerHTML=ORDER.map(c=>`<i class="k-${c}" style="flex:${D.catot[c]||0} 1 0"></i>`).join('');
 $('cats').innerHTML=ORDER.map(c=>`<button class="cat k-${c}" type="button" data-c="${c}"><span class="ci">${svg(ICON[CAT[c][2]],26)}</span><span class="cv num">${nf(D.catot[c]||0)}</span><span class="cn">${CAT[c][0]} <span class="now">até agora</span></span><span class="cd">${CAT[c][1]}</span><span class="go">Ver todas →</span></button>`).join('');
 $('cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b)openCat(b.dataset.c,null)});
@@ -599,7 +599,7 @@ function badge(v){
        <div class="bar5" aria-hidden="true">${ORDER.map(c=>v.cat[c]?`<i class="k-${c}" style="flex:${v.cat[c]} 1 0"></i>`:'').join('')}</div>
        ${ORDER.map(c=>`<button class="pick k-${c} num" type="button" data-v="${i}" data-c="${c}" ${v.cat[c]?'':'disabled'}><i></i><span>${CAT[c][0]}</span><b>${nf(v.cat[c])}</b><span class="ar" aria-hidden="true">›</span></button>`).join('')}</div>
      <div><p class="h3">Como votou até agora</p>
-       ${v.vs+v.vn+v.va?'':'<p class="mute" style="margin:0;font-size:14px">A Câmara não registrou o voto dele no sistema.</p>'}<div class="vote num" ${v.vs+v.vn+v.va?'':'hidden'}><div><b>${nf(v.vs)}</b><span>vezes sim</span></div><div class="n"><b>${nf(v.vn+v.va)}</b><span>${v.va?'não ou abstenção':'vezes não'}</span></div></div>
+       ${v.vs+v.vn+v.va?'':'<p class="mute" style="margin:0;font-size:14px">A coleta não verificou o voto nominal deste vereador.</p>'}<div class="vote num" ${v.vs+v.vn+v.va?'':'hidden'}><div><b>${nf(v.vs)}</b><span>vezes sim</span></div><div class="n"><b>${nf(v.vn+v.va)}</b><span>${v.va?'não ou abstenção':'vezes não'}</span></div></div>
        ${v.mesa==='Presidente'&&v.vs+v.vn<3?'<p class="mute" style="font-size:13.5px;margin:8px 0 0">O presidente costuma votar só em caso de desempate.</p>':''}
        ${v.naos.length?`<p style="margin:10px 0 0"><button class="lnk" type="button" data-n="${i}">Ver quando não votou sim →</button></p>`:''}</div>
      ${v.url?`<p class="foot"><a href="${esc(v.url)}">Ficha oficial na Câmara, com foto e contato ↗</a></p>`:''}
@@ -626,12 +626,12 @@ $('m-vot').textContent=`Só entram as votações em que o sistema registra o vot
 $('rod').textContent=`Fonte: sistema legislativo da Câmara Municipal de ${C.cidade}-${C.uf} (${C.base.replace('https://','')}). Coleta de ${dt(D.ger.replace(/-/g,''))}.`;
 
 /* ---------- gastos da Câmara ---------- */
-const SOG=C.fonte==='gastos', PLN=C.fonte==='planilha', GA=D.gastos;
+const SOG=C.fonte==='gastos', PLN=C.fonte==='planilha', JL=C.fonte==='jlsoft', GA=D.gastos;
 if(GA){
   const brl=c=>'R$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}), rd=c=>'R$ '+nf(Math.round(c/100));
   const NM=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'], mx=m=>`${NM[+m.slice(5)-1]} de ${m.slice(0,4)}`;
   $('sec-g').hidden=false; $('c-gas').hidden=false;
-  $('g-sub').textContent=`Tudo o que a Câmara pagou de ${mx(GA.de)} a ${mx(GA.ate)}, segundo o Tribunal de Contas do Estado.`;
+  $('g-sub').textContent=`Tudo o que a Câmara pagou de ${mx(GA.de)} a ${mx(GA.ate)}, segundo ${GA.fonte||'o Tribunal de Contas do Estado'}.`;
   $('g-tot').textContent=rd(GA.total); $('g-tl').innerHTML=`pagos em ${GA.meses.length} meses. Em média, <b>${rd(GA.total/GA.meses.length)}</b> por mês.`;
   const top=Math.max(...GA.meses.map(m=>m[1])), cols=$('g-cols');
   cols.setAttribute('aria-label','Pagamentos da Câmara em cada mês'); cols.innerHTML=GA.meses.map(([m,v],i)=>`<button type="button" data-i="${i}" aria-label="${mx(m)}: ${brl(v)}"><i style="height:${Math.max(2,v/top*100)}%"></i></button>`).join('');
@@ -641,7 +641,7 @@ if(GA){
   $('g-div').innerHTML=row('Em nome da própria Câmara',GA.propria,'Costuma ser a folha: salários de vereadores e servidores.')+row('Empresas e entidades',emp,`${nf(GA.quem.length)} receberam no período.`)+row('Pessoas físicas',GA.pf,'Somadas, sem mostrar nomes.');
   const mq=GA.quem.length?GA.quem[0][2]:1, L=$('g-l'); let ver=8;
   const lista=()=>{const k=norm($('g-q').value.trim()), R=GA.quem.filter(q=>!k||norm(q[0]).includes(k));
-    L.innerHTML=R.slice(0,ver).map(q=>`<li><details><summary><span class="nm">${esc(q[0])}</span><b class="num">${rd(q[2])}</b><span class="br"><i style="width:${Math.max(1,q[2]/mq*100)}%"></i></span></summary><p>CNPJ ${q[1].replace(/(\d\d)(\d{3})(\d{3})(\d{4})(\d\d)/,'$1.$2.$3/$4-$5')}. ${nf(q[3])} ${q[3]===1?'lançamento':'lançamentos'}. ${q[4].map(([m,v])=>`${MES[+m.slice(5)-1]}/${m.slice(2,4)}: ${rd(v)}`).join('; ')}.</p></details></li>`).join('')||'<li><p style="padding-top:12px">Nenhuma empresa com esse nome.</p></li>';
+    L.innerHTML=R.slice(0,ver).map(q=>`<li><details><summary><span class="nm">${esc(q[0])}</span><b class="num">${rd(q[2])}</b><span class="br"><i style="width:${Math.max(1,q[2]/mq*100)}%"></i></span></summary><p>CNPJ ${q[1].replace(/(\d\d)(\d{3})(\d{3})(\d{4})(\d\d)/,'$1.$2.$3/$4-$5')}. ${JL?'':nf(q[3])+' '+(q[3]===1?'lançamento':'lançamentos')+'.'} ${q[4].map(([m,v])=>`${MES[+m.slice(5)-1]}/${m.slice(2,4)}: ${rd(v)}`).join('; ')}.</p></details></li>`).join('')||'<li><p style="padding-top:12px">Nenhuma empresa com esse nome.</p></li>';
     if(R.length>ver)L.insertAdjacentHTML('beforeend',`<li style="border:0"><button class="more" type="button" id="g-m">Mostrar mais (${R.length-ver})</button></li>`)};
   $('g-q').addEventListener('input',()=>{ver=8;lista()}); L.addEventListener('click',e=>{if(e.target.id==='g-m'){ver+=20;lista()}}); lista();
   $('m-gas').textContent=`São os valores pagos pela Câmara que o município informa ao Tribunal de Contas do Estado de São Paulo, já com os estornos descontados. O Tribunal publica com alguns meses de atraso: aqui vai até ${mx(GA.ate)}.`;
@@ -667,6 +667,19 @@ if(PLN){
   if(D.sempres)$('m-pres').textContent='A Câmara ainda não enviou a lista de presença, ou enviou poucas sessões. Por isso, este site não mostra faltas.';
   $('rod').textContent=`Fonte: planilhas da Câmara Municipal de ${C.cidade}-${C.uf}${GA?' e Tribunal de Contas do Estado de São Paulo':''}. Site montado em ${q}.`;
 }
+if(JL){
+  $('livet').textContent='Dados oficiais JLSoft';
+  $('upd').textContent=`Última coleta: ${dt(D.ger.replace(/-/g,''))}. Proposta mais recente dos vereadores identificados: ${D.enviado?dt(D.enviado):'não informada'}.`;
+  $('m-sub').textContent='Composição atual conforme a Câmara de Jaú; propostas da legislatura identificadas no JLSoft. Autores fora da composição atual, autoria coletiva não identificada e dados não disponíveis não são atribuídos a vereadores.';
+  $('m-pres').textContent='A coleta não verificou presenças nominais; por isso não mostra faltas.';
+  $('m-vot').textContent='A coleta não verificou votos nominais; não há conclusão sobre como votaram.';
+  $('vsub').textContent='Propostas de autoria identificada na composição atual. Votações e presenças ainda não verificadas.';
+  $('c-vot').hidden=true;
+  $('m-err').textContent='Compare as propostas e autores no portal oficial JLSoft. O endereço abre a consulta de proposituras; busque pelo número e ano.';
+  if(GA) $('m-gas').innerHTML='Fonte: <a href="'+esc(GA.url)+'">Portal da Transparência da Câmara (Fiorilli)</a>. Valores pagos acumulados por exercício, com diferenças entre os cortes mensais. Pessoas físicas aparecem apenas na soma, sem nome ou CPF.';
+  $('rod').textContent=`Fontes: JLSoft, Câmara Municipal de Jaú${GA?' e Portal da Transparência da Câmara (Fiorilli)':''}. Coleta de ${dt(D.ger.replace(/-/g,''))}.`;
+}
+
 </script>
 </body>
 </html>

@@ -3,7 +3,7 @@
   "frase": "O raio-X da Câmara de Jaú.",
   "cidade": "Jaú",
   "uf": "SP",
-  "endereco_do_sistema": "",
+  "endereco_do_sistema": "https://portallegislativo.jlsoft.com.br/wpHome.aspx?Propositura,24=",
   "endereco_do_site": "",
   "responsavel": "Adner Nóbrega",
   "satira": false,
@@ -11,5 +11,6 @@
   "lei_do_salario": "Diário Oficial de Jahu nº 327, de 16/12/2026, página 10, Quadro de Subsídios.",
   "link_da_lei": "https://www.jau.sp.gov.br/uploads/diario_oficial/edicoes/2026/12/16_330_1797445148_39833.pdf#page=10%20(https://www.jau.sp.gov.br/uploads/diario_oficial/edicoes/2026/12/16_330_1797445148_39833.pdf?utm_source=chatgpt.com#page=10)",
   "obs_salario": "",
-  "apelidos": {}
+  "apelidos": {},
+  "fonte_legislativa": "jlsoft"
 }

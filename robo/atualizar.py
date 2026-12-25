@@ -228,6 +228,14 @@ MINIMO_SESSOES = 10  # com menos que isso registrado, a presença não é justa 
 def coletar():
     """Escolhe a fonte: planilhas da câmara, sistema da câmara ou nenhuma das duas (o site sai só com os gastos)."""
     global FONTE
+    if CFG.get("fonte_legislativa") == "jlsoft":
+        from jlsoft import coletar as coletar_jlsoft
+        FONTE = "jlsoft"
+        print("Fonte: JLSoft / Câmara Municipal de Jaú", flush=True)
+        amostra = "--amostra-jlsoft" in sys.argv
+        if amostra and "--testar" not in sys.argv:
+            raise RuntimeError("Amostra JLSoft só pode ser usada com --testar")
+        return coletar_jlsoft(HOJE, sample=amostra)
     if os.path.isdir(PLAN) and planilha("vereadores", ("nome", "partido")) is not None:
         FONTE = "planilha"
         print("Fonte: planilhas enviadas pela Câmara", flush=True)
@@ -388,6 +396,12 @@ TCE = "https://transparencia.tce.sp.gov.br/api/json"
 
 def gastos():
     """Pagamentos da câmara, mês a mês, desde o começo do mandato. Só cidades de SP (a capital não está nesta base)."""
+    if CFG.get("fonte_legislativa") == "jlsoft":
+        from jlsoft import gastos as gastos_jlsoft
+        try:
+            return gastos_jlsoft(HOJE)
+        except Exception as e:
+            raise RuntimeError(f"Portal da Transparência de Jaú: {e}") from e
     if CFG.get("uf") != "SP" or CFG.get("gastos") is False:
         return None
     def ler(u):
@@ -638,7 +652,7 @@ def montar(c):
                       ini=min(a for a, _, _ in ps), mesa=mesa.get(pid, ""), P=fr["P"], A=fr["A"], F=fr["F"],
                       email=(p.get("email") or "").strip(), tel=(p.get("telefone") or "").strip(), whats="",
                       vs=vc["Sim"], vn=vc["Não"], va=vc["Abstenção"], naos=naos, cat={k: 0 for k in "bchlo"},
-                      foto=foto(p), url=f"{LINK_VEREADOR}{pid}" if FONTE == "sistema" else ""))
+                      foto=foto(p), url=p.get("url", "") if FONTE == "jlsoft" else f"{LINK_VEREADOR}{pid}" if FONTE == "sistema" else ""))
     V.sort(key=lambda x: nm(x["ap"]))
     idx = {int(v["id"]): n for n, v in enumerate(V)}
 
@@ -693,6 +707,8 @@ def montar(c):
              items=[[it["i"], it["t"], it["e"], it["d"], it["c"], it["r"], it["a"], it["m"], it["th"], *([it["u"]] if it["u"] else [])] for it in L],
              catot=dict(collections.Counter(it["c"] for it in L)), bairros=[b for b, _ in top], bairrosn=[n for _, n in top],
              sal=dict(v=CFG.get("salario_mensal") or 0, lei=CFG.get("lei_do_salario", ""), u=CFG.get("link_da_lei", ""), obs=CFG.get("obs_salario", "")))
+    if FONTE == "jlsoft":
+        D["enviado"] = max((it["d"] for it in L), default="")
     if FONTE == "planilha":
         D["enviado"] = max(it["d"] for it in L) if L else ""
     resumo = dict(data=HOJE, vereadores=len(V), propostas=len(L), sessoes=len(valid), votacoes=len(vot), ultima_sessao=D["ult"])
@@ -724,6 +740,8 @@ def conferir(D, novo):
         erros.append("a Câmara não permite a leitura do sistema dela e não há gastos publicados para esta cidade")
     if FONTE != "gastos" and novo["vereadores"] < 9:
         erros.append(f"só {novo['vereadores']} vereadores (o mínimo por lei é 9)")
+    if FONTE == "jlsoft" and not D.get("gastos"):
+        erros.append("a fonte oficial de pagamentos não foi validada")
     if FONTE != "gastos" and not novo["propostas"]:
         erros.append("nenhuma proposta com autor")
     aceitar = os.environ.get("ACEITAR_QUEDA", "").lower() == "true"
@@ -753,8 +771,9 @@ if __name__ == "__main__":
     if FONTE != "gastos":
         nota(resumo)
     print(f"Tempo de coleta: {round((time.time() - INICIO) / 60)} min, {LEITURAS} leituras", flush=True)
-    if "--testar" not in sys.argv:
+    if "--amostra-jlsoft" not in sys.argv:
         conferir(D, resumo)
+    if "--testar" not in sys.argv:
         os.makedirs(SITE, exist_ok=True)
         s = json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         open(os.path.join(SITE, "dados.js"), "w", encoding="utf-8").write("window.RX=" + s + ";")

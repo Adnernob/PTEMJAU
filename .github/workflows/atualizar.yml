@@ -25,6 +25,7 @@ concurrency:
 
 jobs:
   atualizar:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 330   # a coleta espera o intervalo que a Câmara pede entre leituras
     environment:
@@ -35,7 +36,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install --quiet pillow openpyxl
+      - run: pip install --quiet pillow openpyxl playwright==1.66.1
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m unittest discover -s tests -v
       - name: Coletar dados da Câmara e montar o site
         run: python robo/atualizar.py
         env:
