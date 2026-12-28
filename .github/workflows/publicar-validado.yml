@@ -1,0 +1,60 @@
+name: Publicar dados validados
+
+on:
+  push:
+    branches: [main]
+    paths: ["site/resumo.json", "site/dados.js"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atualizar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Conferir snapshot e privacidade
+        run: |
+          python - <<'PY'
+          import datetime, json, pathlib, re
+          site = pathlib.Path('site')
+          assert {p.name for p in site.iterdir()} == {'index.html','dados.js','resumo.json'}
+          summary = json.loads((site/'resumo.json').read_text(encoding='utf-8'))
+          raw = (site/'dados.js').read_text(encoding='utf-8')
+          assert raw.startswith('window.RX=')
+          data = json.loads(raw.removeprefix('window.RX=').rstrip().rstrip(';'))
+          assert summary['data'] == data['ger']
+          assert datetime.date.fromisoformat(data['ger']) <= datetime.date.today()
+          assert summary['vereadores'] == len(data['v']) == 17
+          assert summary['propostas'] == len(data['items']) >= 3641
+          assert data['sempres'] and not data['sess'] and not data['nvot']
+          assert not re.search(r'(?<!\d)(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)', raw)
+          assert not re.search(r'gh[pousr]_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9_-]{30,}|AKIA[A-Z0-9]{16}|-----BEGIN .*PRIVATE KEY-----',raw)
+          g = data['gastos']
+          assert len(g['meses']) >= 24 and sum(v for _,v in g['meses']) == g['total'] > 0
+          assert g['meses'][0][0] == g['de'] and g['meses'][-1][0] == g['ate'] == summary['gastos_ate']
+          assert all(re.fullmatch(r'\d{14}', q[1]) for q in g['quem'])
+          print('Snapshot validado:', summary)
+          PY
+          node --check site/dados.js
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

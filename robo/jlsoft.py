@@ -1,4 +1,8 @@
 """Jaú: fontes públicas JLSoft, Câmara Municipal e Fiorilli. Nenhuma autenticação."""
+import hashlib
+import os
+from pathlib import Path
+import tempfile
 import calendar
 import collections
 import datetime as dt
@@ -63,9 +67,27 @@ def robots_delay(url, origin, minimum=1.5):
 
 
 def checked_goto(page,url):
-    response=page.goto(url,wait_until='domcontentloaded',timeout=60000)
-    if not response or response.status != 200:
-        raise RuntimeError(f'Fonte indisponível: {url} HTTP {response.status if response else "sem resposta"}')
+    from playwright.sync_api import TimeoutError
+    # Only retry a fresh GET navigation, never a stateful pagination POST.
+    for attempt in range(3):
+        try:
+            response=page.goto(url,wait_until='domcontentloaded',timeout=60000)
+        except TimeoutError:
+            if attempt==2:
+                raise
+            reason='timeout'
+        else:
+            if response and response.status==200:
+                return
+            status=response.status if response else None
+            if status in (500,502,503,504) and attempt==2:
+                raise TemporarySourceError(f'Fonte indisponivel: {url} HTTP {status}')
+            if status not in (500,502,503,504):
+                raise RuntimeError(f'Fonte indisponivel: {url} HTTP {status}')
+            reason=f'HTTP {status}'
+        delay=30*(attempt+1)
+        print(f'  Navegacao JLSoft/Camara: {reason}; nova tentativa em {delay}s',flush=True)
+        time.sleep(delay)
 
 
 def current_roster(page, delay):
@@ -104,6 +126,7 @@ def post_click(page, locator, delay):
     with page.expect_response(lambda r:r.request.method=='POST' and '/wpHome.aspx' in r.url,timeout=60000) as pending:
         locator.click(timeout=30000)
     response=pending.value
+    if response.status in (500,502,503,504):raise TemporarySourceError(f'JLSoft: HTTP {response.status} durante consulta')
     if response.status!=200:raise RuntimeError(f'JLSoft: HTTP {response.status} durante consulta')
     response.finished()
     # GeneXus atualiza o grid assincronamente, com sobreposição de uma linha.
@@ -156,19 +179,151 @@ def to_radar(roster, records, hoje):
     return dict(leg=dict(id=1,data_inicio=ini,data_fim=fim),mand=[dict(parlamentar=v['id'],legislatura=1,data_inicio_mandato=None,data_fim_mandato=None,votos_recebidos=None) for v in roster],parl=[dict(id=v['id'],nome_completo=v['nome'],nome_parlamentar=v['ap'],ativo=True,email=v['email'],telefone=v['telefone'],fotografia='',url=v['url']) for v in roster],fil=[dict(parlamentar=v['id'],partido=v['partido'],data=ini,data_desfiliacao=None) for v in roster],part=[dict(id=x,sigla=x) for x in sorted({v['partido'] for v in roster})],sess=[],just=[],pres=[],tipos=list(tipos.values()),autores=[dict(id=i,tipo=1,object_id=i,nome='',cargo='') for i in sorted(ids)]+list(extra.values()),tipoautor=[dict(id=1,descricao='Parlamentar'),dict(id=2,descricao='Outro')],regs=[],votos=[],mesa=[],mesas=[],cargos=[],mats=list(mats.values()))
 
 
+
+class TemporarySourceError(RuntimeError):
+    """An interrupted request may be retried only as a fresh block."""
+
+
+CHECKPOINT_VERSION = 1
+
+
+def _validate_block(rows, year, today):
+    if not isinstance(rows, list):
+        raise ValueError('Checkpoint: lista esperada')
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {'tipo', 'numero', 'data', 'autor', 'texto'}:
+            raise ValueError('Checkpoint: registro invalido')
+        if not all(isinstance(x, str) and x.strip() for x in row.values()):
+            raise ValueError('Checkpoint: campo vazio')
+        date = dt.date.fromisoformat(row['data'])
+        if date.year != year or date.isoformat() != row['data'] or row['data'] > today or not re.fullmatch(r'\d+/'+str(year), row['numero']):
+            raise ValueError('Checkpoint: registro fora do exercicio')
+        key = tuple(row[k] for k in ('tipo', 'numero', 'data', 'autor', 'texto'))
+        if key in seen:
+            raise ValueError('Checkpoint: registro repetido')
+        seen.add(key)
+    if len({r['tipo'] for r in rows}) > 1:
+        raise ValueError('Checkpoint: mais de um tipo na consulta')
+
+
+def _checkpoint_identity(today, year, type_num):
+    return dict(version=CHECKPOINT_VERSION, source=PORTAL, today=today,
+                year=year, type_num=type_num, complete=True)
+
+
+def _digest(doc):
+    return hashlib.sha256(json.dumps(doc, sort_keys=True, ensure_ascii=False,
+                                    separators=(',', ':')).encode('utf-8')).hexdigest()
+
+
+def _read_checkpoint(path, today, year, typ):
+    try:
+        doc = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(doc, dict):
+            raise ValueError('Checkpoint: documento invalido')
+        digest = doc.pop('sha256', None)
+        if digest != _digest(doc):
+            raise ValueError('Checkpoint: soma de verificacao invalida')
+        rows = doc.pop('rows', None)
+        if doc != _checkpoint_identity(today, year, typ):
+            raise ValueError('Checkpoint: escopo ou versao incorreta')
+        _validate_block(rows, year, today)
+        return rows
+    except FileNotFoundError:
+        return None
+    except (ValueError, TypeError, UnicodeError) as e:
+        print(f'  Checkpoint {year}/{typ} rejeitado: {e}', flush=True)
+        return None
+
+
+def _save_checkpoint(path, today, year, typ, rows):
+    _validate_block(rows, year, today)
+    doc = dict(_checkpoint_identity(today, year, typ), rows=rows)
+    doc['sha256'] = _digest(doc)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # A failed/interrupted write never creates a "complete" JSON.
+    with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent,
+                                     prefix=path.stem+'-', suffix='.tmp', delete=False) as f:
+        try:
+            json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))
+            f.flush()
+            os.fsync(f.fileno())
+        except BaseException:
+            raise
+        temp = Path(f.name)
+    os.replace(temp, path)
+
+
+def collect_blocks(today, blocks, fetch, directory, passes=2):
+    """Fetch all expected blocks; retain completed ones, fail closed on any gaps."""
+    blocks = list(blocks)
+    if not blocks or len(set(blocks)) != len(blocks):
+        raise ValueError('Lista de blocos invalida')
+    directory = Path(directory) / today
+    done = {}
+    for year, typ in blocks:
+        saved = _read_checkpoint(directory / f'{year}-{typ:02}.json', today, year, typ)
+        if saved is not None:
+            done[year, typ] = saved
+            print(f'  JLSoft {year} tipo {typ}: {len(saved)} registros recuperados', flush=True)
+    for attempt in range(passes):
+        consecutive = 0
+        for year, typ in blocks:
+            if (year, typ) in done:
+                continue
+            try:
+                rows = fetch(year, typ)
+            except TemporarySourceError as e:
+                consecutive += 1
+                print(f'  JLSoft {year} tipo {typ}: interrompido ({e}); bloco nao salvo', flush=True)
+                time.sleep(120)
+                if consecutive >= 3:
+                    print('  Fonte instavel; pausa da rodada apos 3 falhas consecutivas', flush=True)
+                    break
+                continue
+            consecutive = 0
+            _save_checkpoint(directory / f'{year}-{typ:02}.json', today, year, typ, rows)
+            done[year, typ] = rows
+            print(f'  JLSoft {year} tipo {typ}: {len(rows)} registros completos; {len(done)}/{len(blocks)} blocos', flush=True)
+        if len(done) == len(blocks):
+            return [row for block in blocks for row in done[block]]
+        if attempt+1 < passes:
+            time.sleep(180)
+    missing = ', '.join(f'{y}/{t}' for y,t in blocks if (y,t) not in done)
+    raise RuntimeError(f'Coleta incompleta; blocos pendentes: {missing}')
+
+
 def coletar(hoje, sample=False):
-    from playwright.sync_api import sync_playwright
+    from playwright.sync_api import sync_playwright, TimeoutError
     legislative_delay=robots_delay(PORTAL,'https://portallegislativo.jlsoft.com.br')
     roster_delay=robots_delay(ROSTER,'https://camarajau.sp.gov.br')
-    start=(int(hoje[:4])-1)//4*4+1; records=[]
+    start=(int(hoje[:4])-1)//4*4+1
     with sync_playwright() as p:
         browser=p.chromium.launch()
         try:
-            page=browser.new_page();roster=current_roster(page,roster_delay)
-            for year in ([int(hoje[:4])] if sample else range(start,int(hoje[:4])+1)):
-                for typ in ([7] if sample else range(1,14)):
-                    rows=query(page,year,typ,legislative_delay,page_limit=5 if sample else None)
-                    records.extend(rows);print(f'  JLSoft {year} tipo {typ}: {len(rows)} registros',flush=True)
+            page=browser.new_page()
+            roster=current_roster(page,roster_delay)
+            page.close()
+            if sample:
+                page=browser.new_page()
+                try:
+                    records=query(page,int(hoje[:4]),7,legislative_delay,page_limit=5)
+                finally:
+                    page.close()
+            else:
+                def fetch(year, typ):
+                    time.sleep(legislative_delay)
+                    page=browser.new_page()
+                    try:
+                        return query(page,year,typ,legislative_delay)
+                    except TimeoutError as e:
+                        raise TemporarySourceError('timeout em navegacao/consulta; reiniciar bloco') from e
+                    finally:
+                        page.close()
+                directory=os.environ.get('JLSOFT_CHECKPOINT_DIR') or str(Path(tempfile.gettempdir())/'ptemjau-jlsoft-checkpoints-v1')
+                blocks=[(year, typ) for year in range(start,int(hoje[:4])+1) for typ in range(1,14)]
+                records=collect_blocks(hoje,blocks,fetch,directory)
         finally:browser.close()
     return to_radar(roster,records,hoje)
 
@@ -177,6 +332,11 @@ def cents(value):
     v=str(value).strip()
     if ',' in v:v=v.replace('.','').replace(',','.')
     return int((Decimal(v)*100).quantize(Decimal('1')))
+
+
+def public_supplier_name(name):
+    # Old MEI business names sometimes include the owner's CPF.
+    return ' '.join(re.sub(r'(?<!\d)(?:\d{11}|\d{3}\.\d{3}\.\d{3}-\d{2})(?!\d)', '', name).split())
 
 
 def aggregate_paid(rows):
@@ -189,7 +349,7 @@ def aggregate_paid(rows):
         seen.add(pk)
         paid=cents(r['PAGO_ATE_A_DATA'])
         doc=re.sub(r'\D','',r['CPFFORMATADO'] or '');key=doc if len(doc)==14 else 'pf'
-        name=' '.join(r['NOMEFOR'].split()) if key!='pf' else ''
+        name=public_supplier_name(r['NOMEFOR']) if key!='pf' else ''
         if not paid:continue
         v=out.setdefault(key,[name,0,0]);v[1]+=paid;v[2]+=1
     return out
