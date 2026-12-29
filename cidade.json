@@ -1,10 +1,10 @@
 {
-  "nome_do_site": "PTemJau",
+  "nome_do_site": "De Olho em Jaú",
   "frase": "O raio-X da Câmara de Jaú.",
   "cidade": "Jaú",
   "uf": "SP",
   "endereco_do_sistema": "https://portallegislativo.jlsoft.com.br/wpHome.aspx?Propositura,24=",
-  "endereco_do_site": "",
+  "endereco_do_site": "https://deolhoemjau.com.br/",
   "responsavel": "Adner Nóbrega",
   "satira": false,
   "salario_mensal": 5511.69,
@@ -14,3 +14,4 @@
   "apelidos": {},
   "fonte_legislativa": "jlsoft"
 }
+
