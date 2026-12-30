@@ -33,7 +33,7 @@ jobs:
           python - <<'PY'
           import datetime, json, pathlib, re
           site = pathlib.Path('site')
-          assert {p.name for p in site.iterdir()} == {'index.html','dados.js','resumo.json','sobre-o-autor.html'}
+          assert {p.name for p in site.iterdir()} == {'index.html','dados.js','resumo.json','sobre-o-autor.html','couro-verde.png'}
           assert (site/'sobre-o-autor.html').is_file() and (site/'sobre-o-autor.html').stat().st_size > 0
           summary = json.loads((site/'resumo.json').read_text(encoding='utf-8'))
           raw = (site/'dados.js').read_text(encoding='utf-8')
