@@ -247,5 +247,6 @@ viewer.querySelector('.viewer-close').addEventListener('click', () => viewer.clo
 viewer.addEventListener('click', event => { if(event.target === viewer) { const box = viewer.getBoundingClientRect(); if(event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) viewer.close(); } });
 viewer.addEventListener('close', () => { viewerImage.removeAttribute('src'); previous?.focus(); });
 </script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "529cfb504ae848c99c7349cb36919751"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
