@@ -410,7 +410,7 @@ def gastos(hoje):
     for month,rows in G.items():
         for k,(name,v,n) in rows.items():
             if k=='pf':pf+=v
-            elif norm(name).startswith('camara municipal'):prop+=v
+            elif k=='49895378000190' or norm(name).startswith('camara municipal'):prop+=v
             else:
                 f=F.setdefault(k,dict(n=name,d=k,v=0,q=0,m={}));f['v']+=v;f['q']+=n;f['m'][month]=v
     L=sorted((f for f in F.values() if f['v']>0),key=lambda f:-f['v'])
