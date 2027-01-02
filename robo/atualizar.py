@@ -758,11 +758,45 @@ def conferir(D, novo):
                  "\nSe a Câmara apagou esses dados de verdade: Actions > Atualizar o site > Run workflow, marcando \"aceitar queda\".")
 
 
+def gastos_anteriores():
+    """Ultimos gastos ja validados e publicados, para o portal financeiro
+    fora do ar nao congelar tambem a parte legislativa do site."""
+    arq = os.path.join(SITE, "dados.js")
+    try:
+        texto = open(arq, encoding="utf-8").read().strip()
+        if texto.startswith("window.RX="):
+            texto = texto[len("window.RX="):]
+        if texto.endswith(";"):
+            texto = texto[:-1]
+        anterior = json.loads(texto)
+        financeiro = anterior.get("gastos")
+    except Exception:
+        return None
+    if not isinstance(financeiro, dict):
+        return None
+    if not financeiro.get("ate") or not financeiro.get("meses") or not financeiro.get("quem"):
+        return None
+    financeiro = dict(financeiro)
+    financeiro["desatualizado"] = True
+    financeiro["validado_em"] = anterior.get("ger", "")
+    return financeiro
+
+
 def coletar_montar():
-    # Nesta fonte, pagamentos validados sao obrigatorios. Evita duas horas de
-    # consultas legislativas quando o portal financeiro esta indisponivel.
+    # Pagamentos sao validados primeiro. Se o portal financeiro estiver fora
+    # do ar mesmo apos as novas tentativas, publica a parte legislativa com
+    # os ultimos gastos validados, marcados como desatualizados.
     financeiro_primeiro = CFG.get("fonte_legislativa") == "jlsoft" and "--amostra-jlsoft" not in sys.argv
-    financeiro = gastos() if financeiro_primeiro else None
+    financeiro = None
+    if financeiro_primeiro:
+        try:
+            financeiro = gastos()
+        except RuntimeError as e:
+            financeiro = gastos_anteriores()
+            if not financeiro:
+                raise
+            print(f"  gastos: {e}. Publicando com os ultimos gastos validados "
+                  f"(ate {financeiro['ate']}, validados em {financeiro['validado_em']}).", flush=True)
     if financeiro_primeiro and not financeiro:
         raise RuntimeError("A fonte oficial de pagamentos nao foi validada")
     dados = coletar()

@@ -13,7 +13,7 @@ import time
 import unicodedata
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.robotparser import RobotFileParser
 
 PORTAL = 'https://portallegislativo.jlsoft.com.br/wpHome.aspx?Propositura,24='
@@ -365,16 +365,24 @@ def monthly_delta(current,previous):
 
 def finance_json(params):
     request=Request(FINANCE+'?'+urlencode(params),headers={'User-Agent':AGENT})
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             with urlopen(request,timeout=60) as result:
                 return json.loads(result.read().decode('utf-8-sig'))
         except HTTPError as e:
-            if e.code not in (500,502,503,504) or attempt==2:
+            if e.code not in (500,502,503,504) or attempt==3:
                 raise
             delay=30*(attempt+1)
             print(f'  Fiorilli HTTP {e.code}: nova tentativa em {delay}s',flush=True)
             e.close()
+            time.sleep(delay)
+        except (URLError, TimeoutError, ConnectionError, OSError) as e:
+            # Timeout e falha de rede sao temporarios: tenta de novo antes de
+            # rejeitar a coleta inteira.
+            if attempt==3:
+                raise
+            delay=30*(attempt+1)
+            print(f'  Fiorilli sem resposta ({e}): nova tentativa em {delay}s',flush=True)
             time.sleep(delay)
 
 
